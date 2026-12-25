@@ -134,18 +134,28 @@ module.exports = function (app, supabase) {
 
       if (perfilError) return errorServidor(res, perfilError);
 
-      if (!perfil) {
-        return res.status(403).json({
-          ok: false,
-          mensaje: "Esta cuenta todavía no tiene un perfil de vendedor."
-        });
-      }
+      let vendedor = perfil;
 
-      return res.json({
-        ok: true,
-        token: data.session.access_token,
-        vendedor: perfil
-      });
+    if (!vendedor) {
+      const metadata = data.user.user_metadata || {};
+      const nombre = String(metadata.nombre || "").trim() || "Vendedor";
+      const telefono = String(metadata.telefono || "").trim() || null;
+
+      const { data: nuevoPerfil, error: crearError } = await auth
+        .from("clasificados_vendedores")
+        .insert({ id: data.user.id, nombre, telefono })
+        .select("id,nombre,telefono,comuna")
+        .single();
+
+      if (crearError) return errorServidor(res, crearError);
+      vendedor = nuevoPerfil;
+    }
+
+    return res.json({
+      ok: true,
+      token: data.session.access_token,
+      vendedor
+    });
     } catch (error) {
       return errorServidor(res, error);
     }
