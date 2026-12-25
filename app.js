@@ -1820,6 +1820,7 @@ async function procesarBienvenidasMasivas() {
   console.log("BIENVENIDAS FINALIZADAS:", { enviados, omitidos });
 }
 
+require("./clasificados.js")(app, supabase);
 app.listen(PORT, () => {
   console.log("Servidor corriendo en puerto", PORT);
 });
