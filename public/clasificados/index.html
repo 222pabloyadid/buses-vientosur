@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#09264a">
+<title>Clasificados</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f3f5f8;
+  color: #17243a;
+}
+header {
+  background: #09264a;
+  color: white;
+  padding: 24px 18px 35px;
+}
+.contenedor {
+  max-width: 1100px;
+  margin: auto;
+}
+.menu {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+}
+.logo span {
+  color: #ffd43b;
+}
+.volver {
+  color: white;
+  text-decoration: none;
+}
+.hero {
+  margin-top: 45px;
+}
+.hero h1 {
+  font-size: 36px;
+  margin-bottom: 10px;
+}
+.hero h1 span {
+  color: #ffd43b;
+}
+.hero p {
+  color: #d5e0ee;
+  font-size: 16px;
+}
+.buscar {
+  display: flex;
+  max-width: 650px;
+  background: white;
+  padding: 6px;
+  border-radius: 10px;
+  margin-top: 25px;
+}
+.buscar input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 14px;
+  font-size: 15px;
+}
+.buscar button {
+  background: #ffd43b;
+  border: none;
+  border-radius: 8px;
+  padding: 0 20px;
+  font-weight: bold;
+}
+main {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 0 18px;
+}
+.acciones {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+.acciones a {
+  padding: 15px 22px;
+  border-radius: 9px;
+  text-decoration: none;
+  font-weight: bold;
+}
+.publicar {
+  background: #09264a;
+  color: white;
+}
+.explorar {
+  background: white;
+  color: #09264a;
+  border: 1px solid #dce2ea;
+}
+h2 {
+  font-size: 22px;
+  margin-bottom: 18px;
+}
+.categorias {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 13px;
+}
+.categoria {
+  background: white;
+  border: 1px solid #e3e8ef;
+  border-radius: 12px;
+  padding: 22px 10px;
+  text-align: center;
+  font-weight: bold;
+}
+.categoria span {
+  display: block;
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+.aviso {
+  margin-top: 30px;
+  background: white;
+  border: 1px solid #e3e8ef;
+  border-radius: 12px;
+  padding: 22px;
+  color: #536176;
+}
+footer {
+  text-align: center;
+  color: #778397;
+  padding: 30px;
+  font-size: 13px;
+}
+@media(max-width:500px) {
+  .hero h1 {
+    font-size: 29px;
+  }
+  .volver {
+    font-size: 13px;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="contenedor">
+    <div class="menu">
+      <div class="logo">CLASIFICADOS <span>★</span></div>
+      <a class="volver" href="/">Volver a VientoSur</a>
+    </div>
+
+    <div class="hero">
+      <h1>Compra, vende y <span>publica</span></h1>
+      <p>Encuentra lo que buscas o publica lo que quieres vender.</p>
+
+      <div class="buscar">
+        <input type="search" placeholder="¿Qué estás buscando?">
+        <button type="button">Buscar</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="acciones">
+    <a class="publicar" href="#">+ Publicar aviso</a>
+    <a class="explorar" href="#categorias">Explorar categorías</a>
+  </div>
+
+  <h2 id="categorias">Explora por categorías</h2>
+
+  <div class="categorias">
+    <div class="categoria"><span>🚗</span>Vehículos</div>
+    <div class="categoria"><span>🏠</span>Casas y terrenos</div>
+    <div class="categoria"><span>📱</span>Tecnología</div>
+    <div class="categoria"><span>🛋️</span>Hogar</div>
+    <div class="categoria"><span>🔧</span>Herramientas</div>
+    <div class="categoria"><span>🐾</span>Mascotas</div>
+    <div class="categoria"><span>👕</span>Ropa y accesorios</div>
+    <div class="categoria"><span>📦</span>Otros</div>
+  </div>
+
+  <div class="aviso">
+    <strong>Bienvenido a Clasificados</strong>
+    <p>Un espacio independiente para comprar, vender y publicar tus avisos.</p>
+  </div>
+</main>
+
+<footer>
+  Clasificados - Compra y vende en un solo lugar
+</footer>
+
+</body>
+</html>
