@@ -28,7 +28,7 @@ textarea{min-height:110px;resize:vertical}
 .aviso h3{margin:0 0 8px}
 .estado{font-size:12px;font-weight:bold;color:#315b86}
 .acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.eliminar{background:#a82d2d}
+.eliminar{background:#a82d2d}.btn-promocionar{background:#caff00!important;color:#09264a!important;border:2px solid #a5cf00!important;box-shadow:0 0 13px #caff0080;font-size:15px;font-weight:900;padding:14px 20px}.btn-promocionar:hover{background:#dcff45!important;transform:scale(1.03)}
 .mensaje{margin-top:12px;font-size:14px}
 .oculto{display:none}
 .vista-fotos{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
@@ -290,7 +290,7 @@ function mostrarPublicaciones(){
         : "Sin promoción contratada"
    }</p>
    <div class="acciones">
-    <button type="button" data-promocionar="${escapar(p.id)}">Promocionar aviso</button>
+    <button type="button" class="btn-promocionar" data-promocionar="${escapar(p.id)}">📣 PROMOCIONAR AVISO</button>
     <button type="button" data-editar="${escapar(p.id)}">Editar</button>
     <button type="button" class="eliminar" data-eliminar="${escapar(p.id)}">Eliminar</button>
    </div>`;
