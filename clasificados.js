@@ -171,7 +171,7 @@ module.exports = function (app, supabase) {
   });
 
   async function autenticarVendedor(req, res) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) {
     res.status(401).json({ ok: false, mensaje: "Inicia sesión nuevamente." });
     return null;
