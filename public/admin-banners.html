@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administración de publicidad | VientoSur</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#102d50;color:white;padding:22px}
+main{max-width:1050px;margin:25px auto;padding:0 15px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 9px #00000010}
+h1{font-size:22px;margin:0}
+h2{font-size:19px;margin-top:0}
+input{width:100%;padding:11px;border:1px solid #ccd5df;border-radius:7px;margin:5px 0 12px}
+button{border:0;background:#145da0;color:white;padding:11px 16px;border-radius:7px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5}
+button.sec{background:#64748b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.plan{border:1px solid #e1e7ef;border-radius:10px;padding:15px}
+.plan label{font-size:13px;font-weight:bold}
+.estado{padding:12px;background:#eaf2fb;border-radius:8px;margin-bottom:15px}
+.banner{border-bottom:1px solid #e5e7eb;padding:12px 0}
+.banner img{max-width:130px;max-height:65px;object-fit:contain;display:block}
+small{color:#64748b}
+#panel{display:none}
+#mensaje{margin:12px 0;font-weight:bold}
+@media(max-width:600px){header{padding:18px}main{margin:15px auto}.card{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>VientoSur · Administración de banners</h1>
+</header>
+<main>
+  <section class="card" id="login">
+    <h2>Acceso administrador</h2>
+    <label>Clave de administrador</label>
+    <input id="clave" type="password" autocomplete="current-password">
+    <button onclick="iniciarSesion()">Ingresar</button>
+  </section>
+
+  <section id="panel">
+    <div class="estado">
+      <strong>Administración de publicidad</strong><br>
+      <small>Edita los precios y controla los espacios publicitarios.</small>
+    </div>
+
+    <section class="card">
+      <h2>Precios de los espacios</h2>
+      <div id="planes" class="grid">Cargando precios...</div>
+      <button onclick="guardarTodos()" id="guardar">Guardar cambios</button>
+      <div id="mensaje"></div>
+    </section>
+
+    <section class="card">
+      <h2>Banners contratados</h2>
+      <div id="publicidad">Cargando banners...</div>
+      <button class="sec" onclick="cargarTodo()">Actualizar listado</button>
+    </section>
+
+    <button class="sec" onclick="cerrarSesion()">Cerrar sesión</button>
+  </section>
+</main>
+
+<script>
+const API = "/api/admin/banners";
+let token = localStorage.getItem("vientosur_admin_token") || "";
+let planesActuales = [];
+
+async function solicitar(ruta, opciones = {}) {
+  const respuesta = await fetch(API + ruta, {
+    ...opciones,
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token,
+      ...(opciones.headers || {})
+    },
+    cache: "no-store"
+  });
+
+  const datos = await respuesta.json().catch(() => ({}));
+  if (!respuesta.ok) throw new Error(datos.mensaje || "Error en la solicitud");
+  return datos;
+}
+
+async function iniciarSesion() {
+  const boton = document.querySelector("#login button");
+  boton.disabled = true;
+
+  try {
+    const respuesta = await fetch(API + "/login", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({clave:document.getElementById("clave").value})
+    });
+
+    const datos = await respuesta.json();
+    if (!respuesta.ok) throw new Error(datos.mensaje || "Acceso rechazado");
+
+    token = datos.token;
+    localStorage.setItem("vientosur_admin_token", token);
+    mostrarPanel();
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+function mostrarPanel() {
+  document.getElementById("login").style.display = "none";
+  document.getElementById("panel").style.display = "block";
+  cargarTodo();
+}
+
+async function cargarTodo() {
+  try {
+    await cargarPlanes();
+    await cargarPublicidad();
+  } catch (error) {
+    document.getElementById("mensaje").textContent = error.message;
+    if (/sesion|autorizado/i.test(error.message)) cerrarSesion();
+  }
+}
+
+async function cargarPlanes() {
+  const datos = await solicitar("/planes");
+  planesActuales = datos.planes || [];
+
+  document.getElementById("planes").innerHTML = planesActuales.map((p, i) => `
+    <div class="plan" data-index="${i}">
+      <strong>${escapar(p.nombre)}</strong>
+      <p><small>Ubicación: ${escapar(p.ubicacion)}</small></p>
+      <label>Nombre del espacio</label>
+      <input data-campo="nombre" value="${escapar(p.nombre)}">
+      <label>Precio mensual (30 días)</label>
+      <input data-campo="mensual" type="number" min="0" step="1" value="${Number(p.precio_mensual)}">
+      <label>Precio quincenal (15 días)</label>
+      <input data-campo="quincenal" type="number" min="0" step="1" value="${Number(p.precio_quincenal)}">
+      <label>
+        <input data-campo="activo" type="checkbox" ${p.activo ? "checked" : ""} style="width:auto">
+        Espacio disponible
+      </label>
+    </div>
+  `).join("");
+}
+
+async function guardarTodos() {
+  const boton = document.getElementById("guardar");
+  const mensaje = document.getElementById("mensaje");
+  boton.disabled = true;
+  mensaje.textContent = "Guardando...";
+
+  try {
+    for (const tarjeta of document.querySelectorAll(".plan")) {
+      const p = planesActuales[Number(tarjeta.dataset.index)];
+      const valor = campo => tarjeta.querySelector([data-campo="${campo}"]);
+      const cambios = {
+        nombre: valor("nombre").value.trim(),
+        precio_mensual: Number(valor("mensual").value),
+        precio_quincenal: Number(valor("quincenal").value),
+        activo: valor("activo").checked
+      };
+
+      await solicitar("/planes/" + encodeURIComponent(p.id), {
+        method: "PUT",
+        body: JSON.stringify(cambios)
+      });
+    }
+
+    mensaje.textContent = "Precios y espacios actualizados correctamente.";
+    await cargarPlanes();
+  } catch (error) {
+    mensaje.textContent = "Error: " + error.message;
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+async function cargarPublicidad() {
+  const datos = await solicitar("/publicidad");
+  const lista = datos.publicidad || [];
+
+  document.getElementById("publicidad").innerHTML = lista.length
+    ? lista.map(b => `
+      <div class="banner">
+        <strong>${escapar(b.nombre)}</strong>
+        <p><small>Ubicación: ${escapar(b.ubicacion)} · Precio: $${Number(b.precio).toLocaleString("es-CL")}</small></p>
+        <img src="${escapar(b.imagen_url)}" alt="Banner">
+        <p><small>Vigencia: ${escapar(b.inicio)} hasta ${escapar(b.termino)}</small></p>
+        <strong>${b.activa ? "Activo" : "Inactivo"}</strong>
+        <button class="sec" onclick="cambiarEstado('${escapar(b.id)}',${!b.activa})">
+          ${b.activa ? "Desactivar" : "Activar"}
+        </button>
+      </div>
+    `).join("")
+    : "<p>Todavía no hay banners contratados.</p>";
+}
+
+async function cambiarEstado(id, activa) {
+  if (!confirm(activa ? "¿Activar este banner?" : "¿Desactivar este banner?")) return;
+
+  try {
+    await solicitar("/publicidad/" + encodeURIComponent(id) + "/estado", {
+      method: "PATCH",
+      body: JSON.stringify({activa})
+    });
+    await cargarPublicidad();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function escapar(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+async function cerrarSesion() {
+  try {
+    if (token) await solicitar("/logout", {method:"POST"});
+  } catch (_) {}
+
+  localStorage.removeItem("vientosur_admin_token");
+  token = "";
+  document.getElementById("panel").style.display = "none";
+  document.getElementById("login").style.display = "block";
+}
+
+if (token) {
+  mostrarPanel();
+}
+</script>
+</body>
+</html>

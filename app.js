@@ -17,6 +17,18 @@ const supabase = createClient(
   process.env.SUPABASE_KEY
 );
 
+const supabaseAdminBanners = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false
+    }
+  }
+);
+
 let bloqueados = [];
 
 async function cargarBloqueos() {
@@ -333,6 +345,16 @@ app.use(
 app.use(
   "/api/admin/estudiantes",
   require("./admin-estudiantes.js")(supabase)
+);
+
+app.use(
+  "/api/clasificados/banners",
+  require("./banners-publicos.js")(supabaseAdminBanners, client)
+);
+
+app.use(
+  "/api/admin/banners",
+  require("./admin-banners.js")(supabaseAdminBanners)
 );
 
 app.use(express.static("public"));
@@ -1055,6 +1077,123 @@ app.post("/webhook", async (req, res) => {
         }
 
         console.log("PLAN CLASIFICADOS ACTIVADO:", paymentId, datos.plan);
+        return res.sendStatus(200);
+      }
+
+
+      // PAGOS DE PUBLICIDAD - CLASIFICADOS VIENTOSUR
+      if (datos.tipo_pago === "clasificados_banner") {
+        const pedidoId = String(datos.pedido_id || "");
+        const monto = Number(datos.monto);
+
+        if (
+          !pedidoId ||
+          !Number.isSafeInteger(monto) ||
+          monto <= 0 ||
+          Number(payment.transaction_amount) !== monto ||
+          payment.currency_id !== "CLP"
+        ) {
+          console.error("PAGO DE BANNER INVÁLIDO:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        const { data: pedido, error: errorPedido } = await supabaseAdminBanners
+          .from("clasificados_banners_pedidos")
+          .select("*")
+          .eq("id", pedidoId)
+          .maybeSingle();
+
+        if (errorPedido) {
+          console.error("ERROR CONSULTANDO PEDIDO DE BANNER:", errorPedido);
+          return res.sendStatus(500);
+        }
+
+        if (!pedido || Number(pedido.monto) !== monto) {
+          console.error("PEDIDO DE BANNER NO VÁLIDO:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        if (pedido.pago_id && pedido.pago_id !== String(paymentId)) {
+          console.error("PEDIDO YA ASOCIADO A OTRO PAGO:", pedidoId);
+          return res.sendStatus(200);
+        }
+
+        const { data: plan, error: errorPlan } = await supabaseAdminBanners
+          .from("clasificados_banners_planes")
+          .select("codigo,ubicacion,activo")
+          .eq("id", pedido.plan_id)
+          .maybeSingle();
+
+        if (errorPlan) {
+          console.error("ERROR CONSULTANDO PLAN DE BANNER:", errorPlan);
+          return res.sendStatus(500);
+        }
+
+        if (
+          !plan ||
+          !plan.activo ||
+          !pedido.imagen_url ||
+          ![15, 30].includes(Number(pedido.duracion_dias))
+        ) {
+          console.error("DATOS DEL BANNER INCOMPLETOS:", pedidoId);
+          return res.sendStatus(200);
+        }
+
+        const { data: bannerExistente, error: errorBanner } = await supabaseAdminBanners
+          .from("clasificados_publicidad")
+          .select("id")
+          .eq("pago_id", String(paymentId))
+          .maybeSingle();
+
+        if (errorBanner) {
+          console.error("ERROR VERIFICANDO BANNER:", errorBanner);
+          return res.sendStatus(500);
+        }
+
+        if (!bannerExistente) {
+          const inicio = new Date();
+          const fin = new Date(
+            inicio.getTime() +
+            Number(pedido.duracion_dias) * 24 * 60 * 60 * 1000
+          );
+
+          const { error: errorInsertBanner } = await supabaseAdminBanners
+            .from("clasificados_publicidad")
+            .insert({
+              anunciante_id: pedido.anunciante_id,
+              nombre: pedido.nombre_anunciante,
+              imagen_url: pedido.imagen_url,
+              enlace: pedido.enlace || null,
+              ubicacion: plan.ubicacion,
+              activa: true,
+              inicio: inicio.toISOString(),
+              termino: fin.toISOString(),
+              precio: monto,
+              pago_id: String(paymentId)
+            });
+
+          if (errorInsertBanner) {
+            console.error("ERROR PUBLICANDO BANNER:", errorInsertBanner);
+            return res.sendStatus(500);
+          }
+
+          const { error: errorActualizarPedido } = await supabaseAdminBanners
+            .from("clasificados_banners_pedidos")
+            .update({
+              estado: "pagado",
+              pago_id: String(paymentId),
+              fecha_inicio: inicio.toISOString(),
+              fecha_fin: fin.toISOString()
+            })
+            .eq("id", pedidoId);
+
+          if (errorActualizarPedido) {
+            console.error("ERROR ACTUALIZANDO PEDIDO DE BANNER:", errorActualizarPedido);
+            return res.sendStatus(500);
+          }
+        }
+
+        console.log("BANNER PUBLICADO TRAS PAGO APROBADO:", paymentId);
         return res.sendStatus(200);
       }
 
