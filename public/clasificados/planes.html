@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09264a">
+<title>Planes de promoción | Clasificados VientoSur</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#17243a;font-family:Arial,sans-serif}
+header{background:#09264a;color:white;padding:20px}
+.cabecera{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:21px;font-weight:bold}.logo span{color:#ffd43b}
+main{max-width:1100px;margin:35px auto;padding:0 16px}
+h1{text-align:center;font-size:30px;margin-bottom:10px}
+.intro{text-align:center;color:#64748b;line-height:1.5;margin-bottom:30px}
+.planes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.plan{background:white;border:1px solid #dce4ed;border-radius:16px;padding:24px;display:flex;flex-direction:column;position:relative}
+.plan h2{margin:0 0 10px}
+.precio{font-size:30px;font-weight:bold;color:#09264a;margin:12px 0}
+.precio small{font-size:13px;color:#64748b;font-weight:normal}
+.plan ul{padding-left:20px;line-height:1.8;color:#475569;flex:1}
+button{border:0;border-radius:9px;padding:14px;background:#09264a;color:white;font-weight:bold;font-size:15px;cursor:pointer;width:100%}
+button:disabled{opacity:.55;cursor:wait}
+.plata{border-top:5px solid #94a3b8}
+.oro{border-top:5px solid #eab308}
+.platino{border:2px solid #2563eb;border-top:5px solid #2563eb}
+.oro button{background:#a87900}
+.platino button{background:#174ea6}
+.recomendado{position:absolute;top:-13px;right:15px;background:#2563eb;color:white;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:bold}
+.mensaje{text-align:center;margin:22px auto;padding:14px;border-radius:10px;max-width:700px;line-height:1.5}
+.volver{display:block;margin:25px auto 0;max-width:250px;background:white;color:#09264a;border:1px solid #ccd6e2}
+.nota{text-align:center;color:#64748b;font-size:13px;margin-top:22px}
+@media(max-width:750px){.planes{grid-template-columns:1fr}.plan{padding:22px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header>
+<div class="cabecera">
+<div class="logo">CLASIFICADOS <span>★</span></div>
+</div>
+</header>
+<main>
+<h1>Haz destacar tu publicación</h1>
+<p class="intro">Elige un plan y dale mayor visibilidad a tu aviso durante 30 días en Clasificados VientoSur.</p>
+
+<div class="planes">
+<section class="plan plata">
+<h2>Plan Plata</h2>
+<div class="precio">$10.500 <small>/ 30 días</small></div>
+<ul>
+<li>Distintivo de publicación Plata.</li>
+<li>Prioridad sobre avisos gratuitos.</li>
+<li>Mayor visibilidad en clasificados.</li>
+<li>Promoción durante 30 días.</li>
+</ul>
+<button data-plan="plata">Elegir Plata</button>
+</section>
+
+<section class="plan oro">
+<h2>Plan Oro</h2>
+<div class="precio">$17.500 <small>/ 30 días</small></div>
+<ul>
+<li>Distintivo de publicación Oro.</li>
+<li>Prioridad superior al plan Plata.</li>
+<li>Mayor visibilidad en clasificados.</li>
+<li>Promoción durante 30 días.</li>
+</ul>
+<button data-plan="oro">Elegir Oro</button>
+</section>
+
+<section class="plan platino">
+<span class="recomendado">MÁXIMA PRIORIDAD</span>
+<h2>Plan Platino</h2>
+<div class="precio">$24.500 <small>/ 30 días</small></div>
+<ul>
+<li>Distintivo de publicación Platino.</li>
+<li>Máxima prioridad entre los avisos.</li>
+<li>Mayor visibilidad en clasificados.</li>
+<li>Promoción durante 30 días.</li>
+</ul>
+<button data-plan="platino">Elegir Platino</button>
+</section>
+</div>
+
+<div id="mensaje" class="mensaje" role="status"></div>
+<button class="volver" type="button" onclick="location.href='/clasificados/vendedor/panel.html'">Volver a mis publicaciones</button>
+<p class="nota">El período de promoción comienza cuando Mercado Pago confirma el pago.</p>
+</main>
+
+<script>
+const publicacionId = new URLSearchParams(location.search).get("publicacion_id");
+const token = sessionStorage.getItem("clasificados_token");
+const mensaje = document.getElementById("mensaje");
+
+if (!token) {
+ mensaje.textContent = "Debes iniciar sesión como vendedor para contratar un plan.";
+ mensaje.style.background = "#fff3cd";
+} else if (!publicacionId) {
+ mensaje.textContent = "No se indicó qué publicación deseas promocionar. Vuelve a tu panel y selecciona Promocionar aviso.";
+ mensaje.style.background = "#fff3cd";
+}
+
+const estado = new URLSearchParams(location.search).get("estado");
+if (estado === "exito") {
+ mensaje.textContent = "Estamos esperando la confirmación del pago. La promoción se activará cuando Mercado Pago lo confirme.";
+ mensaje.style.background = "#e0f2fe";
+} else if (estado === "error") {
+ mensaje.textContent = "El pago no se completó. Puedes intentarlo nuevamente.";
+ mensaje.style.background = "#fee2e2";
+} else if (estado === "pendiente") {
+ mensaje.textContent = "Tu pago está pendiente de confirmación.";
+ mensaje.style.background = "#fff3cd";
+}
+
+document.querySelectorAll("[data-plan]").forEach(boton => {
+ boton.addEventListener("click", async () => {
+  if (!token) {
+   location.href = "/clasificados/vendedor/";
+   return;
+  }
+  if (!publicacionId) {
+   mensaje.textContent = "Vuelve a tu panel y selecciona la publicación que deseas promocionar.";
+   return;
+  }
+
+  document.querySelectorAll("[data-plan]").forEach(b => b.disabled = true);
+  mensaje.textContent = "Conectando con Mercado Pago...";
+  mensaje.style.background = "#e0f2fe";
+
+  try {
+   const respuesta = await fetch("/api/clasificados/planes/preferencia", {
+    method: "POST",
+    headers: {
+     "Content-Type": "application/json",
+     "Authorization": "Bearer " + token
+    },
+    body: JSON.stringify({
+     plan: boton.dataset.plan,
+     publicacion_id: publicacionId
+    })
+   });
+
+   const datos = await respuesta.json();
+   if (!respuesta.ok || !datos.ok || !datos.init_point) {
+    throw new Error(datos.mensaje || "No se pudo iniciar el pago.");
+   }
+   location.href = datos.init_point;
+  } catch (error) {
+   mensaje.textContent = error.message;
+   mensaje.style.background = "#fee2e2";
+   document.querySelectorAll("[data-plan]").forEach(b => b.disabled = false);
+  }
+ });
+});
+</script>
+</body>
+</html>

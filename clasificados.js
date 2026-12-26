@@ -1,7 +1,7 @@
 const express = require("express");
 const { createClient } = require("@supabase/supabase-js");
 
-module.exports = function (app, supabase) {
+module.exports = function (app, supabase, mpClient, Preference) {
   const router = express.Router();
   router.use(express.json({ limit: "1mb" }));
 
@@ -195,6 +195,84 @@ module.exports = function (app, supabase) {
   return { auth, user: data.user };
 }
 
+
+router.post("/planes/preferencia", async (req, res) => {
+  try {
+    const sesion = await autenticarVendedor(req, res);
+    if (!sesion) return;
+
+    const precios = {
+      plata: 10500,
+      oro: 17500,
+      platino: 24500
+    };
+
+    const plan = String(req.body?.plan || "").toLowerCase();
+    const publicacionId = String(req.body?.publicacion_id || "").trim();
+
+    if (!precios[plan] || !publicacionId) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "Selecciona un plan y una publicación válidos."
+      });
+    }
+
+    const { data: publicacion, error: publicacionError } = await sesion.auth
+      .from("clasificados_publicaciones")
+      .select("id,titulo")
+      .eq("id", publicacionId)
+      .eq("vendedor_id", sesion.user.id)
+      .maybeSingle();
+
+    if (publicacionError) return errorServidor(res, publicacionError);
+    if (!publicacion) {
+      return res.status(404).json({
+        ok: false,
+        mensaje: "La publicación no existe o no pertenece a tu cuenta."
+      });
+    }
+
+    const referencia = JSON.stringify({
+      tipo_pago: "clasificados",
+      vendedor_id: sesion.user.id,
+      publicacion_id: publicacion.id,
+      plan,
+      monto: precios[plan]
+    });
+
+    const preferenceClient = new Preference(mpClient);
+    const respuesta = await preferenceClient.create({
+      body: {
+        items: [{
+          title: "Plan " + plan.charAt(0).toUpperCase() + plan.slice(1) + " - Clasificados VientoSur",
+          quantity: 1,
+          unit_price: precios[plan],
+          currency_id: "CLP"
+        }],
+        external_reference: referencia,
+        notification_url: "https://buses-vientosur.onrender.com/webhook",
+        back_urls: {
+          success: "https://buses-vientosur.cl/clasificados/planes.html?estado=exito",
+          failure: "https://buses-vientosur.cl/clasificados/planes.html?estado=error",
+          pending: "https://buses-vientosur.cl/clasificados/planes.html?estado=pendiente"
+        },
+        auto_return: "approved"
+      }
+    });
+
+    return res.json({
+      ok: true,
+      init_point: respuesta.init_point
+    });
+  } catch (error) {
+    console.error("ERROR CREANDO PAGO CLASIFICADOS:", error);
+    return res.status(500).json({
+      ok: false,
+      mensaje: "No se pudo iniciar el pago. Intenta nuevamente."
+    });
+  }
+});
+
 router.get("/mis-publicaciones", async (req, res) => {
   try {
     const sesion = await autenticarVendedor(req, res);
@@ -207,7 +285,71 @@ router.get("/mis-publicaciones", async (req, res) => {
       .order("created_at", { ascending: false });
 
     if (error) return errorServidor(res, error);
-    res.json({ ok: true, publicaciones: data });
+
+    const publicaciones = data || [];
+    const ids = publicaciones.map(p => p.id);
+    let promociones = [];
+
+    if (ids.length) {
+      const { data: registros, error: errorPromociones } = await supabase
+        .from("clasificados_promociones")
+        .select("publicacion_id,plan,fecha_fin,estado")
+        .eq("vendedor_id", sesion.user.id)
+        .in("publicacion_id", ids)
+        .in("estado", ["activa", "vencida"])
+        .order("fecha_fin", { ascending: false });
+
+      if (errorPromociones) return errorServidor(res, errorPromociones);
+      promociones = registros || [];
+    }
+
+    const prioridad = { plata: 1, oro: 2, platino: 3 };
+    const mejorPlan = new Map();
+    const ahora = Date.now();
+
+    for (const registro of promociones) {
+      const promo = {
+        ...registro,
+        estado: registro.estado === "activa" &&
+          (!registro.fecha_fin || new Date(registro.fecha_fin).getTime() <= ahora)
+            ? "vencida"
+            : registro.estado
+      };
+
+      const actual = mejorPlan.get(promo.publicacion_id);
+
+      if (!actual) {
+        mejorPlan.set(promo.publicacion_id, promo);
+        continue;
+      }
+
+      if (promo.estado === "activa" && actual.estado !== "activa") {
+        mejorPlan.set(promo.publicacion_id, promo);
+        continue;
+      }
+
+      if (
+        promo.estado === "activa" &&
+        actual.estado === "activa" &&
+        prioridad[promo.plan] > prioridad[actual.plan]
+      ) {
+        mejorPlan.set(promo.publicacion_id, promo);
+      }
+    }
+
+    const resultado = publicaciones.map(p => {
+      const promo = mejorPlan.get(p.id);
+
+      return {
+        ...p,
+        plan_destacado: promo?.estado === "activa" ? promo.plan : null,
+        promocion_hasta: promo?.fecha_fin || null,
+        promocion_estado: promo?.estado || null,
+        ultimo_plan: promo?.plan || null
+      };
+    });
+
+    res.json({ ok: true, publicaciones: resultado });
   } catch (error) {
     return errorServidor(res, error);
   }
@@ -446,9 +588,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
         .from("clasificados_publicaciones")
         .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,created_at,categoria_id")
         .eq("estado", "publicado")
-        .order("destacada", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(limite);
+        .order("created_at", { ascending: false });
 
       if (busqueda) {
         const termino = busqueda.replace(/[%_]/g, "");
@@ -461,7 +601,42 @@ router.delete("/publicaciones/:id", async (req, res) => {
       const { data, error } = await consulta;
       if (error) return errorServidor(res, error);
 
-      res.json({ ok: true, publicaciones: data });
+      const ids = (data || []).map(p => p.id);
+      let promociones = [];
+
+      if (ids.length) {
+        const { data: activas, error: errorPromociones } = await supabase
+          .from("clasificados_promociones")
+          .select("publicacion_id,plan,fecha_fin")
+          .in("publicacion_id", ids)
+          .eq("estado", "activa")
+          .gt("fecha_fin", new Date().toISOString());
+
+        if (errorPromociones) return errorServidor(res, errorPromociones);
+        promociones = activas || [];
+      }
+
+      const prioridad = { platino: 3, oro: 2, plata: 1 };
+      const mejorPlan = new Map();
+
+      for (const promo of promociones) {
+        const actual = mejorPlan.get(promo.publicacion_id);
+        if (!actual || (prioridad[promo.plan] || 0) > (prioridad[actual.plan] || 0)) {
+          mejorPlan.set(promo.publicacion_id, promo);
+        }
+      }
+
+      const ordenadas = (data || []).map(p => ({
+        ...p,
+        plan_destacado: mejorPlan.get(p.id)?.plan || null,
+        destacada: mejorPlan.has(p.id)
+      })).sort((a, b) => {
+        const diferencia = (prioridad[b.plan_destacado] || 0) - (prioridad[a.plan_destacado] || 0);
+        if (diferencia) return diferencia;
+        return new Date(b.created_at) - new Date(a.created_at);
+      }).slice(0, limite);
+
+      res.json({ ok: true, publicaciones: ordenadas });
     } catch (error) {
       return errorServidor(res, error);
     }

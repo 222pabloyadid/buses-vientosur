@@ -984,6 +984,80 @@ app.post("/webhook", async (req, res) => {
         return res.sendStatus(200);
       }
 
+      // Pagos de planes de Clasificados VientoSur.
+      if (datos.tipo_pago === "clasificados") {
+        const preciosPlanes = {
+          plata: 10500,
+          oro: 17500,
+          platino: 24500
+        };
+
+        const montoEsperado = preciosPlanes[datos.plan];
+
+        if (
+          !montoEsperado ||
+          Number(datos.monto) !== montoEsperado ||
+          Number(payment.transaction_amount) !== montoEsperado ||
+          payment.currency_id !== "CLP" ||
+          !datos.vendedor_id ||
+          !datos.publicacion_id
+        ) {
+          console.error("PAGO DE CLASIFICADOS CON DATOS INVÁLIDOS:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        const { data: publicacion, error: errorPublicacion } = await supabase
+          .from("clasificados_publicaciones")
+          .select("id,vendedor_id")
+          .eq("id", datos.publicacion_id)
+          .maybeSingle();
+
+        if (errorPublicacion) {
+          console.error("ERROR VALIDANDO PUBLICACIÓN:", errorPublicacion);
+          return res.sendStatus(500);
+        }
+
+        if (!publicacion || publicacion.vendedor_id !== datos.vendedor_id) {
+          console.error("PUBLICACIÓN NO CORRESPONDE AL VENDEDOR:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        const inicio = new Date();
+        const fin = new Date(inicio.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+        const { error: errorPromocion } = await supabase
+          .from("clasificados_promociones")
+          .upsert({
+            vendedor_id: datos.vendedor_id,
+            publicacion_id: datos.publicacion_id,
+            plan: datos.plan,
+            monto: montoEsperado,
+            pago_id: String(paymentId),
+            estado: "activa",
+            fecha_inicio: inicio.toISOString(),
+            fecha_fin: fin.toISOString()
+          }, { onConflict: "pago_id", ignoreDuplicates: true });
+
+        if (errorPromocion) {
+          console.error("ERROR ACTIVANDO PROMOCIÓN:", errorPromocion);
+          return res.sendStatus(500);
+        }
+
+        const { error: errorDestacada } = await supabase
+          .from("clasificados_publicaciones")
+          .update({ destacada: true })
+          .eq("id", datos.publicacion_id)
+          .eq("vendedor_id", datos.vendedor_id);
+
+        if (errorDestacada) {
+          console.error("ERROR MARCANDO PUBLICACIÓN DESTACADA:", errorDestacada);
+          return res.sendStatus(500);
+        }
+
+        console.log("PLAN CLASIFICADOS ACTIVADO:", paymentId, datos.plan);
+        return res.sendStatus(200);
+      }
+
       // Evitar reprocesar pagos ya registrados.
       const { data: ventaExistente, error: errorConsulta } = await supabase
         .from("ventas")
@@ -1820,7 +1894,7 @@ async function procesarBienvenidasMasivas() {
   console.log("BIENVENIDAS FINALIZADAS:", { enviados, omitidos });
 }
 
-require("./clasificados.js")(app, supabase);
+require("./clasificados.js")(app, supabase, client, Preference);
 app.listen(PORT, () => {
   console.log("Servidor corriendo en puerto", PORT);
 });

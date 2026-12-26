@@ -278,7 +278,19 @@ function mostrarPublicaciones(){
    <strong>$${Number(p.precio).toLocaleString("es-CL")}</strong>
    <p>${escapar(p.comuna)}</p>
    <span class="estado">Estado: ${escapar(p.estado)}</span>
+   <p><strong>Promoción:</strong> ${
+    p.promocion_estado === "activa"
+      ? "Plan " + escapar(p.plan_destacado.toUpperCase()) +
+        " activo hasta el " + new Date(p.promocion_hasta).toLocaleDateString("es-CL")
+      : p.promocion_estado === "vencida"
+        ? "Plan " + escapar((p.ultimo_plan || "").toUpperCase()) +
+          (p.promocion_hasta
+            ? " vencido el " + new Date(p.promocion_hasta).toLocaleDateString("es-CL")
+            : " vencido (sin fecha registrada)")
+        : "Sin promoción contratada"
+   }</p>
    <div class="acciones">
+    <button type="button" data-promocionar="${escapar(p.id)}">Promocionar aviso</button>
     <button type="button" data-editar="${escapar(p.id)}">Editar</button>
     <button type="button" class="eliminar" data-eliminar="${escapar(p.id)}">Eliminar</button>
    </div>`;
@@ -361,7 +373,12 @@ $("publicaciones").onclick=async e=>{
 };
 
 $("publicaciones").onclick=async e=>{
+ const promocionar=e.target.closest("[data-promocionar]");
  const editar=e.target.closest("[data-editar]");
+ if(promocionar){
+  location.href="/clasificados/planes.html?publicacion_id="+encodeURIComponent(promocionar.dataset.promocionar);
+  return;
+ }
  const eliminar=e.target.closest("[data-eliminar]");
  if(editar){
   const p=publicaciones.find(x=>String(x.id)===editar.dataset.editar);
