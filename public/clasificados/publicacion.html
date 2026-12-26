@@ -8,44 +8,101 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5f9;color:#17243a;font-family:Arial,sans-serif}
-header{background:#09264a;color:white;padding:18px}
-.contenedor{max-width:1050px;margin:auto}
-.logo{font-size:21px;font-weight:bold}
+header{background:#09264a;color:white;padding:17px 18px}
+.contenedor{max-width:1150px;margin:auto}
+.logo{font-size:22px;font-weight:bold}
 .logo span{color:#ffd43b}
 .volver{color:white;text-decoration:none;display:inline-block;margin-top:12px}
-main{max-width:1050px;margin:25px auto;padding:0 16px}
-.tarjeta{background:white;border:1px solid #dce4ed;border-radius:14px;padding:20px}
-h1{font-size:27px;margin:10px 0}
-.precio{font-size:28px;font-weight:bold;color:#09264a;margin:15px 0}
-.comuna{display:inline-block;background:#09264a;color:white;padding:8px 13px;border-radius:8px;font-weight:bold}
-.galeria{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
-.galeria img{width:100%;height:190px;object-fit:cover;border-radius:10px;background:#e9edf2}
-.descripcion{white-space:pre-wrap;line-height:1.65;color:#42516a}
-.whatsapp{display:inline-block;background:#16a34a;color:white;text-decoration:none;padding:15px 22px;border-radius:10px;font-weight:bold;margin-top:18px}
-.vendedor{margin-top:20px;padding:15px;background:#f3f6fa;border-radius:10px}
-.publicidad{margin:22px 0;background:white;border:1px solid #dce4ed;border-radius:12px;min-height:100px;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#64748b;overflow:hidden}
-.publicidad img{display:block;max-width:100%;max-height:180px;object-fit:contain}
-.publicidad a{display:block}
+main{max-width:1150px;margin:22px auto;padding:0 16px}
+.anuncio{margin:18px 0;background:white;border:1px solid #dce4ed;border-radius:12px;min-height:90px;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#64748b;overflow:hidden}
+.anuncio img{display:block;max-width:100%;max-height:150px;object-fit:contain}
+.anuncio a{display:block}
+.distribucion{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}
+.principal,.contacto,.bloque{background:white;border:1px solid #dce4ed;border-radius:14px;padding:19px}
+.galeria{display:grid;grid-template-columns:minmax(0,1fr) 105px;gap:10px;margin-bottom:20px}
+.foto-principal{width:100%;height:390px;object-fit:contain;background:#edf1f5;border-radius:11px;cursor:zoom-in}
+.miniaturas{display:flex;flex-direction:column;gap:9px;max-height:390px;overflow:auto}
+.miniatura{width:100%;height:88px;object-fit:cover;border:2px solid transparent;border-radius:9px;cursor:pointer;background:#edf1f5}
+.miniatura.activa{border-color:#09264a}
+.contador{font-size:12px;color:#64748b;text-align:center}
+h1{font-size:27px;margin:0 0 12px;line-height:1.25}
+.precio{font-size:30px;font-weight:bold;color:#09264a;margin:12px 0}
+.comuna{display:inline-block;background:#09264a;color:white;padding:8px 12px;border-radius:8px;font-weight:bold;font-size:14px}
+.fecha{color:#718096;font-size:13px;margin-top:14px}
+.separador{border:0;border-top:1px solid #e5eaf0;margin:22px 0}
+h2{font-size:19px;margin:0 0 13px}
+.descripcion{white-space:pre-wrap;line-height:1.7;color:#42516a;margin:0}
+.contacto{position:sticky;top:15px}
+.contacto h2{margin-bottom:8px}
+.nombre-vendedor{font-size:18px;font-weight:bold;margin:10px 0}
+.subtexto{font-size:13px;color:#718096}
+.boton{display:block;text-align:center;text-decoration:none;padding:14px 12px;border-radius:9px;font-weight:bold;margin-top:12px}
+.whatsapp{background:#16a34a;color:white}
+.llamar{background:#09264a;color:white}
+.sin-telefono{font-size:13px;color:#718096;margin-top:15px}
+.seguridad{margin-top:18px;padding:14px;background:#fff8e5;border:1px solid #f3df9b;border-radius:10px;color:#68531b;font-size:13px;line-height:1.5}
+.bloque{margin-top:20px}
+.similares{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:13px}
+.similar{border:1px solid #e1e7ef;border-radius:10px;overflow:hidden;cursor:pointer}
+.similar img{width:100%;height:135px;object-fit:cover;background:#edf1f5}
+.similar-info{padding:10px}
+.similar-info strong{display:block;font-size:14px}
+.similar-precio{color:#09264a;font-weight:bold;margin-top:7px}
 .estado{text-align:center;padding:35px;background:white;border-radius:12px;color:#64748b}
-@media(max-width:550px){h1{font-size:23px}.galeria img{height:145px}.tarjeta{padding:15px}}
+.vacio{color:#718096;font-size:14px}
+#visor{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:1000;align-items:center;justify-content:center;padding:55px 20px}
+#visor.abierto{display:flex}
+#visor img{max-width:95%;max-height:85vh;object-fit:contain}
+.cerrar-visor,.mover-visor{position:absolute;border:0;background:#fff;color:#09264a;border-radius:50%;width:43px;height:43px;font-size:25px;cursor:pointer}
+.cerrar-visor{top:15px;right:15px}
+.mover-visor{top:50%;transform:translateY(-50%)}
+#anterior{left:12px}#siguiente{right:12px}
+.pie{text-align:center;color:#718096;font-size:12px;padding:28px 10px}
+@media(max-width:760px){
+ .distribucion{grid-template-columns:1fr;gap:14px}
+ .contacto{position:static;order:2}
+ .galeria{grid-template-columns:minmax(0,1fr) 76px}
+ .foto-principal{height:290px}
+ .miniaturas{max-height:290px}
+ .miniatura{height:68px}
+ h1{font-size:23px}
+ .precio{font-size:27px}
+ .principal,.contacto,.bloque{padding:14px}
+}
+@media(max-width:420px){
+ .galeria{grid-template-columns:1fr}
+ .foto-principal{height:260px}
+ .miniaturas{flex-direction:row;max-height:none;overflow-x:auto}
+ .miniatura{min-width:72px;height:65px}
+}
 </style>
 </head>
 <body>
 <header>
-<div class="contenedor">
-<div class="logo">CLASIFICADOS <span>★</span></div>
-<a class="volver" href="/clasificados/">← Volver a publicaciones</a>
-</div>
+ <div class="contenedor">
+  <div class="logo">CLASIFICADOS <span>★</span> VIENTOSUR</div>
+  <a class="volver" href="/clasificados/">← Volver a publicaciones</a>
+ </div>
 </header>
 <main>
-<div id="contenido" class="estado">Cargando publicación...</div>
-<div class="publicidad" id="banner">Publicidad pagada · Tu negocio puede aparecer aquí</div>
+ <div class="anuncio" id="banner">Espacio publicitario · Clasificados VientoSur</div>
+ <div id="contenido" class="estado">Cargando publicación...</div>
+ <section class="bloque" id="seccionSimilares" hidden>
+  <h2>Publicaciones similares</h2>
+  <div class="similares" id="similares"></div>
+ </section>
 </main>
+<footer class="pie">Clasificados VientoSur · Compra, vende y publica gratis</footer>
+<div id="visor" role="dialog" aria-modal="true" aria-label="Fotografía ampliada">
+ <button class="cerrar-visor" id="cerrarVisor" aria-label="Cerrar">×</button>
+ <button class="mover-visor" id="anterior" aria-label="Foto anterior">‹</button>
+ <img id="fotoAmpliada" alt="Fotografía de la publicación">
+ <button class="mover-visor" id="siguiente" aria-label="Foto siguiente">›</button>
+</div>
 <script>
 const API="/api/clasificados";
 const contenido=document.getElementById("contenido");
-let anuncios=[];
-let indiceAnuncio=0;
+let anuncios=[],indiceAnuncio=0,fotosActuales=[],fotoActiva=0;
 
 function texto(tag,clase,valor){
  const e=document.createElement(tag);
@@ -56,10 +113,7 @@ function texto(tag,clase,valor){
 
 function mostrarPublicidad(){
  const caja=document.getElementById("banner");
- if(!anuncios.length){
-  caja.textContent="Publicidad pagada · Tu negocio puede aparecer aquí";
-  return;
- }
+ if(!anuncios.length)return;
  const anuncio=anuncios[indiceAnuncio];
  caja.innerHTML="";
  const img=document.createElement("img");
@@ -81,10 +135,98 @@ async function cargarPublicidad(){
   const r=await fetch(API+"/publicidad");
   const j=await r.json();
   if(!r.ok||!j.ok)return;
-  anuncios=j.publicidad.filter(p=>p.imagen_url);
+  anuncios=(j.publicidad||[]).filter(p=>p.imagen_url);
   mostrarPublicidad();
   if(anuncios.length>1)setInterval(mostrarPublicidad,7000);
  }catch(e){console.error("Publicidad:",e)}
+}
+
+function actualizarVisor(){
+ document.getElementById("fotoAmpliada").src=fotosActuales[fotoActiva];
+ document.getElementById("visor").classList.add("abierto");
+}
+function cerrarVisor(){document.getElementById("visor").classList.remove("abierto")}
+document.getElementById("cerrarVisor").onclick=cerrarVisor;
+document.getElementById("visor").addEventListener("click",e=>{
+ if(e.target.id==="visor")cerrarVisor();
+});
+document.getElementById("anterior").onclick=()=>{
+ if(!fotosActuales.length)return;
+ fotoActiva=(fotoActiva-1+fotosActuales.length)%fotosActuales.length;
+ actualizarVisor();
+};
+document.getElementById("siguiente").onclick=()=>{
+ if(!fotosActuales.length)return;
+ fotoActiva=(fotoActiva+1)%fotosActuales.length;
+ actualizarVisor();
+};
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")cerrarVisor();
+ if(e.key==="ArrowRight")document.getElementById("siguiente").click();
+ if(e.key==="ArrowLeft")document.getElementById("anterior").click();
+});
+
+function mostrarGaleria(fotos,titulo){
+ const galeria=document.createElement("div");
+ galeria.className="galeria";
+ const principal=document.createElement("img");
+ principal.className="foto-principal";
+ principal.alt=titulo;
+ principal.src=fotos[0];
+ principal.onclick=()=>{fotoActiva=0;actualizarVisor()};
+ galeria.appendChild(principal);
+ if(fotos.length>1){
+  const miniaturas=document.createElement("div");
+  miniaturas.className="miniaturas";
+  fotos.forEach((url,i)=>{
+   const mini=document.createElement("img");
+   mini.className="miniatura"+(i===0?" activa":"");
+   mini.src=url;
+   mini.alt="Foto "+(i+1);
+   mini.loading="lazy";
+   mini.onclick=()=>{
+    fotoActiva=i;
+    principal.src=url;
+    miniaturas.querySelectorAll("img").forEach(x=>x.classList.remove("activa"));
+    mini.classList.add("activa");
+   };
+   miniaturas.appendChild(mini);
+  });
+  const contador=texto("div","contador",fotos.length+" fotografías");
+  miniaturas.appendChild(contador);
+  galeria.appendChild(miniaturas);
+ }else{
+  galeria.style.gridTemplateColumns="1fr";
+ }
+ return galeria;
+}
+
+async function cargarSimilares(p){
+ if(!p.categoria_id)return;
+ try{
+  const r=await fetch(API+"/publicaciones?categoria="+encodeURIComponent(p.categoria_id)+"&limite=12");
+  const j=await r.json();
+  if(!r.ok||!j.ok)return;
+  const lista=(j.publicaciones||[]).filter(x=>x.id!==p.id).slice(0,6);
+  if(!lista.length)return;
+  const caja=document.getElementById("similares");
+  lista.forEach(x=>{
+   const card=document.createElement("article");
+   card.className="similar";
+   const img=document.createElement("img");
+   img.src=x.foto_url||"";
+   img.alt=x.titulo;
+   img.loading="lazy";
+   const info=document.createElement("div");
+   info.className="similar-info";
+   info.appendChild(text("strong","",x.titulo));
+   info.appendChild(text("div","similar-precio",Number(x.precio)>0?"$"+Number(x.precio).toLocaleString("es-CL"):"Consultar precio"));
+   card.append(img,info);
+   card.onclick=()=>location.href="/clasificados/publicacion.html?id="+encodeURIComponent(x.id);
+   caja.appendChild(card);
+  });
+  document.getElementById("seccionSimilares").hidden=false;
+ }catch(e){console.error("Publicaciones similares:",e)}
 }
 
 async function cargarPublicacion(){
@@ -98,50 +240,69 @@ async function cargarPublicacion(){
   const j=await r.json();
   if(!r.ok||!j.ok)throw Error(j.mensaje||"No se encontró la publicación.");
   const p=j.publicacion;
-  contenido.className="tarjeta";
+  document.title=(p.titulo||"Publicación")+" | Clasificados VientoSur";
+  contenido.className="";
   contenido.innerHTML="";
 
-  contenido.appendChild(texto("h1","",p.titulo));
-  contenido.appendChild(texto("div","precio",Number(p.precio)>0?"$"+Number(p.precio).toLocaleString("es-CL"):"Consultar precio"));
-  contenido.appendChild(texto("span","comuna","📍 "+(p.comuna||"Chile")));
+  const distribucion=document.createElement("div");
+  distribucion.className="distribucion";
+  const principal=document.createElement("section");
+  principal.className="principal";
+  const contacto=document.createElement("aside");
+  contacto.className="contacto";
 
-  const fotos=p.fotos||[];
-  if(!fotos.length&&p.foto_url)fotos.push({foto_url:p.foto_url});
-  if(fotos.length){
-   const galeria=document.createElement("div");
-   galeria.className="galeria";
-   fotos.forEach(f=>{
-    const img=document.createElement("img");
-    img.src=f.foto_url;
-    img.alt=p.titulo;
-    img.loading="lazy";
-    galeria.appendChild(img);
-   });
-   contenido.appendChild(galeria);
+  const fotos=(p.fotos||[]).map(f=>f.foto_url).filter(Boolean);
+  if(!fotos.length&&p.foto_url)fotos.push(p.foto_url);
+  fotosActuales=fotos;
+  if(fotos.length)principal.appendChild(mostrarGaleria(fotos,p.titulo));
+  else principal.appendChild(texto("div","estado","Esta publicación no tiene fotografías."));
+
+  principal.appendChild(texto("h1","",p.titulo));
+  principal.appendChild(texto("div","precio",Number(p.precio)>0?"$"+Number(p.precio).toLocaleString("es-CL"):"Consultar precio"));
+  principal.appendChild(texto("span","comuna","📍 "+(p.comuna||"Chile")));
+
+  if(p.created_at){
+   const fecha=new Date(p.created_at);
+   if(!isNaN(fecha.getTime()))principal.appendChild(texto("div","fecha","Publicado el "+fecha.toLocaleDateString("es-CL")));
   }
 
-  contenido.appendChild(texto("h2","","Descripción"));
-  contenido.appendChild(texto("p","descripcion",p.descripcion));
+  principal.appendChild(document.createElement("hr")).className="separador";
+  principal.appendChild(texto("h2","","Descripción"));
+  principal.appendChild(texto("p","descripcion",p.descripcion||"El vendedor no agregó una descripción."));
 
-  const vendedor=document.createElement("div");
-  vendedor.className="vendedor";
-  vendedor.appendChild(texto("strong","","Vendedor: "+(p.vendedor?.nombre||"Vendedor")));
+  contacto.appendChild(texto("h2","","Contacto del vendedor"));
+  contacto.appendChild(texto("div","nombre-vendedor",p.vendedor?.nombre||"Vendedor"));
+  contacto.appendChild(texto("div","subtexto","Comunícate directamente con quien publicó este aviso."));
 
   const telefono=String(p.vendedor?.telefono||"").replace(/\D/g,"");
   if(telefono){
    let numero=telefono;
    if(numero.startsWith("56"))numero=numero.slice(2);
    if(numero.startsWith("9")&&numero.length===9)numero="56"+numero;
-   const boton=document.createElement("a");
-   boton.className="whatsapp";
-   boton.href="https://wa.me/"+numero+"?text="+encodeURIComponent("Hola, vi tu publicación: "+p.titulo+" en Clasificados VientoSur. ¿Sigue disponible?");
-   boton.target="_blank";
-   boton.rel="noopener noreferrer";
-   boton.textContent="WhatsApp · Contactar al vendedor";
-   vendedor.appendChild(document.createElement("br"));
-   vendedor.appendChild(boton);
+   const wa=document.createElement("a");
+   wa.className="boton whatsapp";
+   wa.href="https://wa.me/"+numero+"?text="+encodeURIComponent("Hola, vi tu publicación: "+p.titulo+" en Clasificados VientoSur. ¿Sigue disponible?");
+   wa.target="_blank";
+   wa.rel="noopener noreferrer";
+   wa.textContent="WhatsApp · Contactar";
+   contacto.appendChild(wa);
+   const llamar=document.createElement("a");
+   llamar.className="boton llamar";
+   llamar.href="tel:+"+numero;
+   llamar.textContent="☎️ Llamar al vendedor";
+   contacto.appendChild(llamar);
+  }else{
+   contacto.appendChild(texto("p","sin-telefono","El vendedor no tiene un teléfono de contacto disponible."));
   }
-  contenido.appendChild(vendedor);
+
+  const seguridad=document.createElement("div");
+  seguridad.className="seguridad";
+  seguridad.textContent="Consejo de seguridad: verifica el producto personalmente antes de pagar. No compartas claves ni códigos y evita adelantar dinero sin comprobar al vendedor.";
+  contacto.appendChild(seguridad);
+
+  distribucion.append(principal,contacto);
+  contenido.appendChild(distribucion);
+  await cargarSimilares(p);
  }catch(e){
   contenido.className="estado";
   contenido.textContent=e.message||"No se pudo cargar la publicación.";

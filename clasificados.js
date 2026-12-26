@@ -432,6 +432,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
     try {
       const busqueda = String(req.query.buscar || "").trim().slice(0, 100);
       const categoria = String(req.query.categoria || "").trim();
+      const comuna = String(req.query.comuna || "").trim().slice(0, 80);
       const limite = Math.min(Math.max(Number(req.query.limite) || 24, 1), 50);
 
       let consulta = supabase
@@ -442,8 +443,12 @@ router.delete("/publicaciones/:id", async (req, res) => {
         .order("created_at", { ascending: false })
         .limit(limite);
 
-      if (busqueda) consulta = consulta.ilike("titulo", "%" + busqueda + "%");
+      if (busqueda) {
+        const termino = busqueda.replace(/[%_]/g, "");
+        consulta = consulta.or("titulo.ilike.%"+termino+"%,descripcion.ilike.%"+termino+"%");
+      }
       if (categoria) consulta = consulta.eq("categoria_id", categoria);
+      if (comuna) consulta = consulta.ilike("comuna", "%" + comuna + "%");
 
       const { data, error } = await consulta;
       if (error) return errorServidor(res, error);
