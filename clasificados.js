@@ -28,7 +28,7 @@ module.exports = function (app, supabase) {
   }
 
   function errorServidor(res, error) {
-    console.error("CLASIFICADOS:", error.message);
+    console.error("CLASIFICADOS:", { message: error.message, code: error.code, details: error.details, hint: error.hint });
     return res.status(500).json({
       ok: false,
       mensaje: "No se pudo procesar la solicitud."
