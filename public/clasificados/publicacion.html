@@ -15,7 +15,10 @@ header{background:#09264a;color:white;padding:17px 18px}
 .volver{color:white;text-decoration:none;display:inline-block;margin-top:12px}
 main{max-width:1150px;margin:22px auto;padding:0 16px}
 .anuncio{margin:18px 0;background:white;border:1px solid #dce4ed;border-radius:12px;min-height:90px;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center;color:#64748b;overflow:hidden}
+.anuncio{position:relative;flex-direction:column;gap:10px;min-height:110px}
 .anuncio img{display:block;max-width:100%;max-height:150px;object-fit:contain}
+.etiqueta-anuncio{position:absolute;top:7px;right:7px;background:#09264a;color:white;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:bold}
+.contratar-banner{border:0;border-radius:6px;padding:9px 13px;background:#ffd43b;color:#09264a;font-weight:bold;cursor:pointer}
 .anuncio a{display:block}
 .distribucion{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}
 .principal,.contacto,.bloque{background:white;border:1px solid #dce4ed;border-radius:14px;padding:19px}
@@ -86,7 +89,11 @@ h2{font-size:19px;margin:0 0 13px}
  </div>
 </header>
 <main>
- <div class="anuncio" id="banner">Espacio publicitario · Clasificados VientoSur</div>
+ <div class="anuncio" id="banner">
+<span class="etiqueta-anuncio">ANUNCIO</span>
+<span id="textoBannerVacio">Tu negocio puede aparecer aquí</span>
+<button type="button" class="contratar-banner" id="contratarBannerInterior">TU PUBLICIDAD AQUÍ</button>
+</div>
  <div id="contenido" class="estado">Cargando publicación...</div>
  <section class="bloque" id="seccionSimilares" hidden>
   <h2>Publicaciones similares</h2>
@@ -97,6 +104,28 @@ h2{font-size:19px;margin:0 0 13px}
   <div class="similares" id="publicacionesVendedor"></div>
  </section>
 </main>
+<div id="modalContratarBanner" style="display:none;position:fixed;inset:0;background:#0009;z-index:9999;align-items:center;justify-content:center;padding:15px">
+<form id="formContratarBanner" style="background:white;width:100%;max-width:440px;padding:24px;border-radius:14px;max-height:90vh;overflow:auto;color:#17243a">
+<h2>Contrata tu publicidad</h2>
+<label>Nombre del negocio</label>
+<input name="nombre" required maxlength="100" style="display:block;width:100%;padding:12px;margin:7px 0 15px">
+<label>Espacio publicitario</label>
+<select name="espacio" id="bannerEspacio" required style="display:block;width:100%;padding:12px;margin:7px 0 15px"></select>
+<label>Duración</label>
+<select name="duracion" id="bannerDuracion" style="display:block;width:100%;padding:12px;margin:7px 0 15px">
+<option value="30">30 días - mensual</option>
+<option value="15">15 días - quincenal</option>
+</select>
+<p id="precioBanner" style="font-size:22px;font-weight:bold;color:#09264a">Consultando precio...</p>
+<label>Imagen del anuncio (máximo 5 MB)</label>
+<input name="imagen" type="file" accept="image/jpeg,image/png,image/webp" required style="display:block;width:100%;margin:10px 0 15px">
+<label>Enlace de destino (opcional)</label>
+<input name="enlace" type="url" placeholder="https://tu-negocio.cl" style="display:block;width:100%;padding:12px;margin:7px 0 15px">
+<p id="mensajeBanner" style="color:#a33"></p>
+<button type="submit" id="pagarBanner" style="width:100%;padding:14px;background:#ffd43b;border:0;border-radius:8px;font-weight:bold">Continuar a Mercado Pago</button>
+<button type="button" id="cerrarBanner" style="width:100%;padding:12px;margin-top:8px;border:0;background:#e8edf3;border-radius:8px">Cancelar</button>
+</form>
+</div>
 <footer class="pie">Clasificados VientoSur · Compra, vende y publica gratis</footer>
 <div id="visor" role="dialog" aria-modal="true" aria-label="Fotografía ampliada">
  <button class="cerrar-visor" id="cerrarVisor" aria-label="Cerrar">×</button>
@@ -108,6 +137,68 @@ h2{font-size:19px;margin:0 0 13px}
 const API="/api/clasificados";
 const contenido=document.getElementById("contenido");
 let anuncios=[],indiceAnuncio=0,fotosActuales=[],fotoActiva=0;
+
+let planesBannerInterior = [];
+
+async function abrirFormularioBannerInterior(){
+ const modal=document.getElementById("modalContratarBanner");
+ const selector=document.getElementById("bannerEspacio");
+ const mensaje=document.getElementById("mensajeBanner");
+ mensaje.textContent="";
+ modal.style.display="flex";
+ try{
+  const r=await fetch("/api/clasificados/banners/planes");
+  const j=await r.json();
+  if(!r.ok||!j.ok)throw Error("No se pudieron consultar los precios.");
+  planesBannerInterior=j.planes||[];
+  selector.innerHTML="";
+  planesBannerInterior.forEach(p=>{
+   const op=document.createElement("option");
+   op.value=p.codigo;
+   op.textContent=p.nombre;
+   selector.appendChild(op);
+  });
+  if(planesBannerInterior.some(p=>p.codigo==="mediano"))selector.value="mediano";
+  actualizarPrecioBannerInterior();
+ }catch(e){mensaje.textContent=e.message;}
+}
+
+function actualizarPrecioBannerInterior(){
+ const plan=planesBannerInterior.find(p=>p.codigo===document.getElementById("bannerEspacio").value);
+ const dias=Number(document.getElementById("bannerDuracion").value);
+ document.getElementById("precioBanner").textContent=plan
+ ? "$"+Number(dias===30?plan.precio_mensual:plan.precio_quincenal).toLocaleString("es-CL")+" CLP"
+ : "Precio no disponible";
+}
+
+document.getElementById("contratarBannerInterior").addEventListener("click",abrirFormularioBannerInterior);
+document.getElementById("bannerEspacio").addEventListener("change",actualizarPrecioBannerInterior);
+document.getElementById("bannerDuracion").addEventListener("change",actualizarPrecioBannerInterior);
+document.getElementById("cerrarBanner").addEventListener("click",()=>document.getElementById("modalContratarBanner").style.display="none");
+
+document.getElementById("formContratarBanner").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget;
+ const boton=document.getElementById("pagarBanner");
+ const mensaje=document.getElementById("mensajeBanner");
+ const archivo=form.elements.imagen.files[0];
+ mensaje.textContent="";
+ if(!archivo){mensaje.textContent="Selecciona una imagen.";return;}
+ if(archivo.size>5*1024*1024){mensaje.textContent="La imagen supera los 5 MB.";return;}
+ boton.disabled=true;
+ boton.textContent="Preparando pago...";
+ try{
+  const r=await fetch("/api/clasificados/banners/preferencia",{method:"POST",body:new FormData(form)});
+  const j=await r.json();
+  if(!r.ok||!j.ok||!j.init_point)throw Error(j.mensaje||"No se pudo crear el pago.");
+  location.href=j.init_point;
+ }catch(error){
+  mensaje.textContent=error.message;
+  boton.disabled=false;
+  boton.textContent="Continuar a Mercado Pago";
+ }
+});
+
 
 function texto(tag,clase,valor){
  const e=document.createElement(tag);
