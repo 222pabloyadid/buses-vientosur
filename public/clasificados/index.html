@@ -11,7 +11,12 @@
 </style>
 </head>
 <body>
-<header><div class="contenedor"><div class="menu"><div class="logo">CLASIFICADOS <span>★</span></div><a class="volver" href="/">Volver a VientoSur</a></div><div class="hero"><h1>Compra, vende y <span>publica gratis</span></h1><p>Encuentra lo que buscas o publica lo que quieres vender.</p><form class="buscar" id="formBuscar"><input id="busqueda" type="search" placeholder="¿Qué estás buscando?"><input id="comuna" type="search" placeholder="Comuna"><button>Buscar</button><button type="button" id="limpiarFiltros">Limpiar</button></form></div></div></header>
+<header><div class="contenedor"><div class="menu"><div class="logo">CLASIFICADOS <span>★</span></div><a class="volver" href="/">Volver a VientoSur</a></div><div class="hero"><h1>Compra, vende y <span>publica gratis</span></h1><p>Encuentra lo que buscas o publica lo que quieres vender.</p><form class="buscar" id="formBuscar"><input id="busqueda" type="search" placeholder="¿Qué estás buscando?"><select id="region" aria-label="Seleccionar región">
+<option value="">Todas las regiones</option>
+</select>
+<select id="comuna" aria-label="Seleccionar comuna" disabled>
+<option value="">Todas las comunas</option>
+</select><button>Buscar</button><button type="button" id="limpiarFiltros">Limpiar</button></form></div></div></header>
 <main>
 <div class="acciones"><a class="publicar" href="#" id="botonPublicar">+ Publicar aviso</a><a class="explorar" href="#categorias">Explorar categorías</a></div>
 <div class="publicidad" id="bannerSuperior">Espacio publicitario disponible · Consulta por nuestros banners</div>
@@ -32,7 +37,13 @@ card.addEventListener("click",()=>{
 });const foto=document.createElement("img");foto.src=p.foto_url||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect width='100%25' height='100%25' fill='%23e9edf2'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' fill='%2364748b' font-size='18'%3ESin fotograf%C3%ADa%3C/text%3E%3C/svg%3E";foto.alt=p.titulo;foto.loading="lazy";const contenido=document.createElement("div");contenido.className="contenido";if(p.destacada){const tag=document.createElement("span");tag.className="etiqueta";tag.textContent="AVISO DESTACADO";contenido.appendChild(tag)}const titulo=document.createElement("h3");titulo.textContent=p.titulo;const precio=document.createElement("div");precio.className="precio";precio.textContent=p.precio>0?"$"+Number(p.precio).toLocaleString("es-CL"):"Consultar precio";const lugar=document.createElement("div");lugar.className="detalle";lugar.textContent=p.comuna||"Chile";contenido.append(titulo,precio,lugar);card.append(foto,contenido);caja.appendChild(card)})}catch(e){caja.innerHTML='<div class="vacio error">No se pudieron cargar los avisos. Intenta nuevamente.</div>'}}
 async function cargarPublicidad(){try{const r=await fetch(API+"/publicidad");const j=await r.json();if(!r.ok||!j.ok)return;j.publicidad.forEach(p=>{const destino=p.ubicacion==="superior"?document.getElementById("bannerSuperior"):p.ubicacion==="inferior"?document.getElementById("bannerInferior"):null;if(!destino)return;destino.innerHTML="";const img=document.createElement("img");img.src=p.imagen_url;img.alt=p.nombre;if(p.enlace){const a=document.createElement("a");a.href=p.enlace;a.target="_blank";a.rel="noopener noreferrer";a.appendChild(img);destino.appendChild(a)}else destino.appendChild(img)})}catch(e){console.error("Publicidad no disponible",e)}}
 document.getElementById("formBuscar").addEventListener("submit",e=>{e.preventDefault();cargarAvisos()});document.getElementById("limpiarFiltros").addEventListener("click",()=>{document.getElementById("busqueda").value="";document.getElementById("comuna").value="";categoriaActiva="";document.querySelectorAll(".categoria").forEach(x=>x.classList.remove("activa"));cargarAvisos()});document.getElementById("botonPublicar").addEventListener("click",e=>{e.preventDefault();location.href="/clasificados/vendedor/"});
-cargarCategorias();cargarAvisos();cargarPublicidad();
+(async()=>{
+ try{
+  await SelectorUbicacion.cargar();
+  SelectorUbicacion.iniciar("region","comuna");
+ }catch(e){console.error("Ubicaciones:",e)}
+ cargarCategorias();cargarAvisos();cargarPublicidad();
+})();
 </script>
-</body>
+<script src="/clasificados/js/ubicaciones.js"></script>\n</body>
 </html>

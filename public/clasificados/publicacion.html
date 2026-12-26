@@ -27,6 +27,7 @@ main{max-width:1150px;margin:22px auto;padding:0 16px}
 .contador{font-size:12px;color:#64748b;text-align:center}
 h1{font-size:27px;margin:0 0 12px;line-height:1.25}
 .precio{font-size:30px;font-weight:bold;color:#09264a;margin:12px 0}
+.condicion{display:inline-block;margin:0 0 12px;padding:6px 11px;border-radius:7px;background:#e8f4ec;color:#176b38;font-size:13px;font-weight:bold}.condicion.usado{background:#edf1f5;color:#42516a}
 .comuna{display:inline-block;background:#09264a;color:white;padding:8px 12px;border-radius:8px;font-weight:bold;font-size:14px}
 .fecha{color:#718096;font-size:13px;margin-top:14px}
 .separador{border:0;border-top:1px solid #e5eaf0;margin:22px 0}
@@ -90,6 +91,10 @@ h2{font-size:19px;margin:0 0 13px}
  <section class="bloque" id="seccionSimilares" hidden>
   <h2>Publicaciones similares</h2>
   <div class="similares" id="similares"></div>
+ </section>
+ <section class="bloque" id="seccionVendedor" hidden>
+  <h2>Más publicaciones de este vendedor</h2>
+  <div class="similares" id="publicacionesVendedor"></div>
  </section>
 </main>
 <footer class="pie">Clasificados VientoSur · Compra, vende y publica gratis</footer>
@@ -201,32 +206,47 @@ function mostrarGaleria(fotos,titulo){
  return galeria;
 }
 
+function mostrarTarjetas(lista, caja){
+ lista.forEach(x=>{
+  const card=document.createElement("article");
+  card.className="similar";
+  const img=document.createElement("img");
+  img.src=x.foto_url||"";
+  img.alt=x.titulo||"Publicación";
+  img.loading="lazy";
+  const info=document.createElement("div");
+  info.className="similar-info";
+  info.appendChild(text("strong","",x.titulo||"Publicación"));
+  info.appendChild(text("div","similar-precio",Number(x.precio)>0?"$"+Number(x.precio).toLocaleString("es-CL"):"Consultar precio"));
+  info.appendChild(text("div","", "📍 "+(x.comuna||"Chile")));
+  card.append(img,info);
+  card.onclick=()=>location.href="/clasificados/publicacion.html?id="+encodeURIComponent(x.id);
+  caja.appendChild(card);
+ });
+}
+
 async function cargarSimilares(p){
- if(!p.categoria_id)return;
  try{
-  const r=await fetch(API+"/publicaciones?categoria="+encodeURIComponent(p.categoria_id)+"&limite=12");
-  const j=await r.json();
-  if(!r.ok||!j.ok)return;
-  const lista=(j.publicaciones||[]).filter(x=>x.id!==p.id).slice(0,6);
-  if(!lista.length)return;
-  const caja=document.getElementById("similares");
-  lista.forEach(x=>{
-   const card=document.createElement("article");
-   card.className="similar";
-   const img=document.createElement("img");
-   img.src=x.foto_url||"";
-   img.alt=x.titulo;
-   img.loading="lazy";
-   const info=document.createElement("div");
-   info.className="similar-info";
-   info.appendChild(text("strong","",x.titulo));
-   info.appendChild(text("div","similar-precio",Number(x.precio)>0?"$"+Number(x.precio).toLocaleString("es-CL"):"Consultar precio"));
-   card.append(img,info);
-   card.onclick=()=>location.href="/clasificados/publicacion.html?id="+encodeURIComponent(x.id);
-   caja.appendChild(card);
-  });
-  document.getElementById("seccionSimilares").hidden=false;
- }catch(e){console.error("Publicaciones similares:",e)}
+  if(p.categoria_id){
+   const r=await fetch(API+"/publicaciones?categoria="+encodeURIComponent(p.categoria_id)+"&limite=12");
+   const j=await r.json();
+   const lista=(j.publicaciones||[]).filter(x=>x.id!==p.id).slice(0,6);
+   if(r.ok&&j.ok&&lista.length){
+    mostrarTarjetas(lista,document.getElementById("similares"));
+    document.getElementById("seccionSimilares").hidden=false;
+   }
+  }
+
+  if(p.vendedor_id){
+   const r=await fetch(API+"/publicaciones?vendedor_id="+encodeURIComponent(p.vendedor_id)+"&limite=12");
+   const j=await r.json();
+   const lista=(j.publicaciones||[]).filter(x=>x.id!==p.id).slice(0,6);
+   if(r.ok&&j.ok&&lista.length){
+    mostrarTarjetas(lista,document.getElementById("publicacionesVendedor"));
+    document.getElementById("seccionVendedor").hidden=false;
+   }
+  }
+ }catch(e){console.error("Recomendaciones:",e)}
 }
 
 async function cargarPublicacion(){
@@ -259,6 +279,7 @@ async function cargarPublicacion(){
 
   principal.appendChild(texto("h1","",p.titulo));
   principal.appendChild(texto("div","precio",Number(p.precio)>0?"$"+Number(p.precio).toLocaleString("es-CL"):"Consultar precio"));
+  principal.appendChild(texto("span","condicion "+(p.condicion==="nuevo"?"nuevo":"usado"),p.condicion==="nuevo"?"✓ NUEVO":"✓ USADO"));
   principal.appendChild(texto("span","comuna","📍 "+(p.comuna||"Chile")));
 
   if(p.created_at){

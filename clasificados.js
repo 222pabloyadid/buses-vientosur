@@ -218,14 +218,15 @@ router.post("/publicaciones", async (req, res) => {
     const sesion = await autenticarVendedor(req, res);
     if (!sesion) return;
 
-    const { titulo, descripcion, precio, comuna, categoria_id } = req.body || {};
+    const { titulo, descripcion, precio, comuna, categoria_id, condicion = "usado" } = req.body || {};
     const valor = Number(precio);
 
     if (
       typeof titulo !== "string" || titulo.trim().length < 5 || titulo.trim().length > 120 ||
       typeof descripcion !== "string" || descripcion.trim().length < 10 || descripcion.trim().length > 5000 ||
       !Number.isFinite(valor) || valor < 0 ||
-      typeof comuna !== "string" || comuna.trim().length < 2 || comuna.trim().length > 100
+      typeof comuna !== "string" || comuna.trim().length < 2 || comuna.trim().length > 100 ||
+      !["nuevo", "usado"].includes(condicion)
     ) {
       return res.status(400).json({ ok: false, mensaje: "Revisa el título, descripción, precio y comuna." });
     }
@@ -236,6 +237,7 @@ router.post("/publicaciones", async (req, res) => {
       descripcion: descripcion.trim(),
       precio: valor,
       comuna: comuna.trim(),
+      condicion,
       categoria_id: categoria_id || null,
       estado: "publicado",
       destacada: false
@@ -343,7 +345,7 @@ router.patch("/publicaciones/:id", async (req, res) => {
     const sesion = await autenticarVendedor(req, res);
     if (!sesion) return;
 
-    const permitidos = ["titulo", "descripcion", "precio", "comuna", "categoria_id"];
+    const permitidos = ["titulo", "descripcion", "precio", "comuna", "categoria_id", "condicion"];
     const cambios = {};
     for (const campo of permitidos) {
       if (req.body && Object.prototype.hasOwnProperty.call(req.body, campo)) {
@@ -369,6 +371,10 @@ router.patch("/publicaciones/:id", async (req, res) => {
     if (cambios.comuna !== undefined &&
         (typeof cambios.comuna !== "string" || cambios.comuna.trim().length < 2 || cambios.comuna.trim().length > 100)) {
       return res.status(400).json({ ok: false, mensaje: "Comuna inválida." });
+    }
+    if (cambios.condicion !== undefined &&
+        !["nuevo", "usado"].includes(cambios.condicion)) {
+      return res.status(400).json({ ok: false, mensaje: "Estado del producto inválido." });
     }
 
     if (cambios.titulo) cambios.titulo = cambios.titulo.trim();
@@ -433,6 +439,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
       const busqueda = String(req.query.buscar || "").trim().slice(0, 100);
       const categoria = String(req.query.categoria || "").trim();
       const comuna = String(req.query.comuna || "").trim().slice(0, 80);
+      const vendedorId = String(req.query.vendedor_id || "").trim();
       const limite = Math.min(Math.max(Number(req.query.limite) || 24, 1), 50);
 
       let consulta = supabase
@@ -449,6 +456,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
       }
       if (categoria) consulta = consulta.eq("categoria_id", categoria);
       if (comuna) consulta = consulta.ilike("comuna", "%" + comuna + "%");
+      if (vendedorId) consulta = consulta.eq("vendedor_id", vendedorId);
 
       const { data, error } = await consulta;
       if (error) return errorServidor(res, error);
@@ -463,7 +471,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
     try {
       const { data, error } = await supabase
         .from("clasificados_publicaciones")
-        .select("id,vendedor_id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,created_at,categoria_id")
+        .select("id,vendedor_id,titulo,descripcion,precio,comuna,condicion,foto_url,estado,destacada,created_at,categoria_id")
         .eq("id", req.params.id)
         .eq("estado", "publicado")
         .maybeSingle();
@@ -493,7 +501,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
 
       if (fotosError) return errorServidor(res, fotosError);
 
-      const { vendedor_id, ...publicacion } = data;
+      const publicacion = data;
 
       res.json({
         ok: true,

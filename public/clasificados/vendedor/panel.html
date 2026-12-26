@@ -63,12 +63,27 @@ textarea{min-height:110px;resize:vertical}
 <select id="categoria" required><option value="">Cargando categorías...</option></select>
 </div>
 <div>
+<label for="condicion">Estado del producto</label>
+<select id="condicion" required>
+<option value="usado">Usado</option>
+<option value="nuevo">Nuevo</option>
+</select>
+</div>
+<div>
 <label for="precio">Precio en pesos chilenos</label>
 <input id="precio" type="number" min="0" step="1" required placeholder="Ej: 2500000">
 </div>
 <div>
+<label for="region">Región</label>
+<select id="region" required>
+<option value="">Selecciona una región</option>
+</select>
+</div>
+<div>
 <label for="comuna">Comuna</label>
-<input id="comuna" maxlength="100" required placeholder="Ej: Villarrica">
+<select id="comuna" required disabled>
+<option value="">Primero selecciona una región</option>
+</select>
 </div>
 <div class="completo">
 <label for="descripcion">Descripción</label>
@@ -286,7 +301,8 @@ $("formulario").onsubmit=async e=>{
   descripcion:$("descripcion").value.trim(),
   precio:Number($("precio").value),
   comuna:$("comuna").value.trim(),
-  categoria_id:$("categoria").value
+  categoria_id:$("categoria").value,
+  condicion:$("condicion").value
  };
  try{
   let publicacionId=editando;
@@ -322,7 +338,8 @@ $("publicaciones").onclick=async e=>{
   descripcion:$("descripcion").value.trim(),
   precio:Number($("precio").value),
   comuna:$("comuna").value.trim(),
-  categoria_id:$("categoria").value
+  categoria_id:$("categoria").value,
+  condicion:$("condicion").value
  };
  try{
   if(editando){
@@ -352,7 +369,8 @@ $("publicaciones").onclick=async e=>{
   $("titulo").value=p.titulo;
   $("descripcion").value=p.descripcion;
   $("precio").value=p.precio;
-  $("comuna").value=p.comuna;
+  SelectorUbicacion.iniciar("region","comuna",p.comuna);
+  $("condicion").value=p.condicion||"usado";
   $("categoria").value=p.categoria_id||"";
   $("tituloFormulario").textContent="Editar aviso";
   $("guardar").textContent="Guardar cambios";
@@ -377,6 +395,8 @@ $("salir").onclick=()=>{
 
 (async()=>{
  try{
+  await SelectorUbicacion.cargar();
+  SelectorUbicacion.iniciar("region","comuna");
   await cargarCategorias();
   await cargarPublicaciones();
  }catch(err){
@@ -388,5 +408,5 @@ $("salir").onclick=()=>{
  }
 })();
 </script>
-</body>
+<script src="/clasificados/js/ubicaciones.js"></script>\n</body>
 </html>
