@@ -85,6 +85,39 @@ textarea{min-height:110px;resize:vertical}
 <option value="">Primero selecciona una región</option>
 </select>
 </div>
+<div id="camposVehiculos" class="completo oculto">
+<h3>Datos del vehículo</h3>
+<div class="formulario">
+<div><label for="tipo_vehiculo">Tipo de vehículo</label>
+<select id="tipo_vehiculo">
+<option value="">Seleccionar</option>
+<option>Auto</option><option>Sedán</option><option>Station wagon</option><option>Camioneta</option><option>Furgón</option><option>Otro</option>
+</select></div>
+<div><label for="marca">Marca</label><input id="marca" maxlength="60"></div>
+<div><label for="modelo">Modelo</label><input id="modelo" maxlength="60"></div>
+<div><label for="año">Año</label><input id="año" type="number" min="1900" max="2100"></div>
+<div><label for="kilometraje">Kilometraje</label><input id="kilometraje" type="number" min="0"></div>
+<div><label for="cilindrada_cc">Cilindrada (cc)</label><input id="cilindrada_cc" type="number" min="0"></div>
+<div><label for="color">Color</label><input id="color" maxlength="40"></div>
+<div><label for="puertas">Puertas</label><input id="puertas" type="number" min="1" max="10"></div>
+</div>
+</div>
+
+<div id="camposPropiedades" class="completo oculto">
+<h3>Datos de la propiedad</h3>
+<div class="formulario">
+<div><label for="dormitorios">Dormitorios</label><input id="dormitorios" type="number" min="0"></div>
+<div><label for="banos">Baños</label><input id="banos" type="number" min="0"></div>
+<div><label for="metros_cuadrados">Metros cuadrados</label><input id="metros_cuadrados" type="number" min="0" step="0.01"></div>
+</div>
+</div>
+
+<div id="camposCabanas" class="completo oculto">
+<h3>Datos de la cabaña</h3>
+<label for="capacidad_personas">Capacidad máxima de personas</label>
+<input id="capacidad_personas" type="number" min="1">
+</div>
+
 <div class="completo">
 <label for="descripcion">Descripción</label>
 <textarea id="descripcion" minlength="10" maxlength="5000" required placeholder="Describe tu producto o servicio..."></textarea>
@@ -241,6 +274,7 @@ function limpiarFormulario(){
  fotosSeleccionadas=[];
  $("vistaFotos").innerHTML="";
  $("formulario").reset();
+ actualizarCamposCategoria();
  editando=null;
  $("tituloFormulario").textContent="Publicar un aviso";
  $("guardar").textContent="Publicar aviso";
@@ -254,9 +288,19 @@ async function cargarCategorias(){
   const op=document.createElement("option");
   op.value=c.id;
   op.textContent=c.nombre;
+  op.dataset.slug=c.slug;
   $("categoria").appendChild(op);
  });
 }
+
+function actualizarCamposCategoria(){
+ const slug=$("categoria").selectedOptions[0]?.dataset.slug || "";
+ $("camposVehiculos").classList.toggle("oculto",slug!=="vehiculos");
+ $("camposPropiedades").classList.toggle("oculto",slug!=="casas-terrenos");
+ $("camposCabanas").classList.toggle("oculto",slug!=="arriendo-cabanas");
+}
+
+$("categoria").addEventListener("change",actualizarCamposCategoria);
 
 function escapar(t){
  return String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -315,7 +359,19 @@ $("formulario").onsubmit=async e=>{
   precio:Number($("precio").value),
   comuna:$("comuna").value.trim(),
   categoria_id:$("categoria").value,
-  condicion:$("condicion").value
+  condicion:$("condicion").value,
+  tipo_vehiculo:$("tipo_vehiculo").value,
+  marca:$("marca").value.trim(),
+  modelo:$("modelo").value.trim(),
+  "año":$("año").value===""?null:Number($("año").value),
+  kilometraje:$("kilometraje").value===""?null:Number($("kilometraje").value),
+  cilindrada_cc:$("cilindrada_cc").value===""?null:Number($("cilindrada_cc").value),
+  color:$("color").value.trim(),
+  puertas:$("puertas").value===""?null:Number($("puertas").value),
+  dormitorios:$("dormitorios").value===""?null:Number($("dormitorios").value),
+  banos:$("banos").value===""?null:Number($("banos").value),
+  metros_cuadrados:$("metros_cuadrados").value===""?null:Number($("metros_cuadrados").value),
+  capacidad_personas:$("capacidad_personas").value===""?null:Number($("capacidad_personas").value)
  };
  try{
   let publicacionId=editando;
@@ -390,6 +446,19 @@ $("publicaciones").onclick=async e=>{
   SelectorUbicacion.iniciar("region","comuna",p.comuna);
   $("condicion").value=p.condicion||"usado";
   $("categoria").value=p.categoria_id||"";
+  $("tipo_vehiculo").value=p.tipo_vehiculo||"";
+  $("marca").value=p.marca||"";
+  $("modelo").value=p.modelo||"";
+  $("año").value=p["año"]||"";
+  $("kilometraje").value=p.kilometraje??"";
+  $("cilindrada_cc").value=p.cilindrada_cc??"";
+  $("color").value=p.color||"";
+  $("puertas").value=p.puertas??"";
+  $("dormitorios").value=p.dormitorios??"";
+  $("banos").value=p.banos??"";
+  $("metros_cuadrados").value=p.metros_cuadrados??"";
+  $("capacidad_personas").value=p.capacidad_personas??"";
+  actualizarCamposCategoria();
   $("tituloFormulario").textContent="Editar aviso";
   $("guardar").textContent="Guardar cambios";
   $("cancelar").classList.remove("oculto");

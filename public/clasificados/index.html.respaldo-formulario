@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#09264a">
+<title>Clasificados VientoSur</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f5f8;color:#17243a}header{background:#09264a;color:white;padding:22px 18px 35px}.contenedor{max-width:1100px;margin:auto}.menu{display:flex;justify-content:space-between;align-items:center}.logo{font-size:22px;font-weight:bold}.logo span{color:#ffd43b}.volver{color:white;text-decoration:none}.hero{margin-top:38px}.hero h1{font-size:36px;margin:0 0 10px}.hero h1 span{color:#ffd43b}.hero p{color:#d5e0ee}.buscar{display:flex;max-width:680px;background:white;padding:6px;border-radius:10px;margin-top:22px}.buscar input{flex:1;min-width:0;width:100%;border:0;outline:none;padding:14px;font-size:16px}.buscar button{white-space:nowrap;cursor:pointer}.buscar button{background:#ffd43b;border:0;border-radius:8px;padding:0 20px;font-weight:bold}main{max-width:1100px;margin:28px auto;padding:0 18px}.acciones{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:28px}.acciones a{padding:14px 20px;border-radius:9px;text-decoration:none;font-weight:bold}.publicar{background:#09264a;color:white}.explorar{background:white;color:#09264a;border:1px solid #dce2ea}.titulo{font-size:22px;margin:25px 0 16px}.categorias{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}.categoria{background:white;border:1px solid #e3e8ef;border-radius:12px;padding:18px 8px;text-align:center;font-weight:bold;cursor:pointer}.categoria span{display:block;font-size:28px;margin-bottom:9px}.categoria.activa{border:2px solid #09264a;background:#edf3fa}.publicidad{margin:28px 0;background:#fff;border:2px dashed #cbd5e1;border-radius:12px;min-height:105px;display:flex;align-items:center;justify-content:center;text-align:center;padding:15px;color:#64748b}.publicidad img{max-width:100%;max-height:180px;object-fit:contain;border-radius:8px}.publicidad a{display:block}.rejilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.aviso{background:white;border:1px solid #e3e8ef;border-radius:12px;overflow:hidden}.aviso img{width:100%;height:175px;object-fit:cover;background:#e9edf2}.aviso .contenido{padding:14px}.aviso h3{margin:0 0 8px;font-size:17px}.precio{font-weight:bold;font-size:20px;color:#09264a;margin:8px 0}.detalle{display:inline-block;margin-top:10px;padding:6px 11px;border-radius:7px;background:#09264a;color:#fff;font-size:13px;font-weight:bold}.etiqueta{display:inline-block;background:#fff2bf;color:#725500;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:bold;margin-bottom:8px}.etiqueta.plan-plata{background:#e2e8f0;color:#334155}.etiqueta.plan-oro{background:#fef0b2;color:#805600}.etiqueta.plan-platino{background:#dbeafe;color:#123d70;border:1px solid #93c5fd}.vacio,.cargando{padding:25px;background:white;border-radius:12px;color:#64748b;text-align:center}.pie{text-align:center;color:#778397;padding:30px;font-size:13px}.error{color:#a33}
+@media(max-width:600px){.hero h1{font-size:29px}.volver{font-size:13px}.buscar{display:grid;grid-template-columns:1fr 1fr;gap:6px}.buscar input{min-width:0;width:100%;border:1px solid #e3e8ef;border-radius:7px}.buscar input:first-child{grid-column:1 / -1}.buscar button{min-height:44px;padding:0 10px}.buscar button:last-child{background:#e8edf3;color:#09264a}}
+</style>
+
+<style>
+.publicidad { position:relative; min-height:110px; }
+.publicidad .etiqueta-anuncio {
+ position:absolute; top:7px; right:7px; z-index:2;
+ background:#09264a; color:white; padding:5px 9px;
+ border-radius:5px; font-size:10px; font-weight:bold;
+ letter-spacing:.5px;
+}
+.publicidad .contratar-banner {
+ position:absolute; bottom:7px; right:7px;
+ border:0; border-radius:6px; padding:7px 11px;
+ background:#ffd43b; color:#09264a;
+ font-weight:bold; cursor:pointer;
+}
+.publicidad img { max-width:100%; max-height:180px; object-fit:contain; }
+.publicidad .contenido-banner { width:100%; text-align:center; }
+</style>
+
+</head>
+<body>
+<header><div class="contenedor"><div class="menu"><div class="logo">CLASIFICADOS <span>★</span></div><a class="volver" href="/">Volver a VientoSur</a></div><div class="hero"><h1>Compra, vende y <span>publica gratis</span></h1><p>Encuentra lo que buscas o publica lo que quieres vender.</p><form class="buscar" id="formBuscar"><input id="busqueda" type="search" placeholder="¿Qué estás buscando?"><select id="region" aria-label="Seleccionar región">
+<option value="">Todas las regiones</option>
+</select>
+<select id="comuna" aria-label="Seleccionar comuna" disabled>
+<option value="">Todas las comunas</option>
+</select><button>Buscar</button><button type="button" id="limpiarFiltros">Limpiar</button></form></div></div></header>
+<main>
+<div class="acciones"><a class="publicar" href="#" id="botonPublicar">+ Publicar aviso</a><a class="explorar" href="#categorias">Explorar categorías</a></div>
+<div class="publicidad" id="bannerSuperior">Espacio publicitario disponible · Consulta por nuestros banners</div>
+<h2 class="titulo" id="categorias">Explora por categorías</h2><div class="categorias" id="listaCategorias"><div class="cargando">Cargando categorías...</div></div>
+<h2 class="titulo">Últimos avisos publicados</h2><div class="rejilla" id="listaAvisos"><div class="cargando">Cargando publicaciones...</div></div>
+<div class="publicidad" id="bannerInferior">Tu negocio puede aparecer aquí · Espacio publicitario</div>
+</main><footer class="pie">Clasificados VientoSur · Compra y vende en un solo lugar</footer>
+<script src="/clasificados/js/ubicaciones.js"></script>
+<script>
+const API="/api/clasificados";
+let categoriaActiva="";
+const iconos={vehiculos:"🚗","casas-terrenos":"🏠",tecnologia:"📱",hogar:"🛋️",herramientas:"🔧",mascotas:"🐾","ropa-accesorios":"👕",otros:"📦"};
+async function cargarCategorias(){const caja=document.getElementById("listaCategorias");try{const r=await fetch(API+"/categorias");const j=await r.json();if(!r.ok||!j.ok)throw Error();caja.innerHTML="";j.categorias.forEach(c=>{const b=document.createElement("button");b.className="categoria";b.type="button";b.innerHTML="<span>"+(c.icono||iconos[c.slug]||"📦")+"</span>"+c.nombre;b.onclick=()=>{categoriaActiva=categoriaActiva===c.id?"":c.id;document.querySelectorAll(".categoria").forEach(x=>x.classList.remove("activa"));if(categoriaActiva)b.classList.add("activa");cargarAvisos()};caja.appendChild(b)})}catch(e){caja.innerHTML="No se pudieron cargar las categorías."}}
+async function cargarAvisos(){const caja=document.getElementById("listaAvisos");caja.innerHTML='<div class="cargando">Buscando avisos...</div>';const q=new URLSearchParams();const b=document.getElementById("busqueda").value.trim();if(b)q.set("buscar",b);if(categoriaActiva)q.set("categoria",categoriaActiva);const comuna=document.getElementById("comuna").value.trim();if(comuna)q.set("comuna",comuna);try{const r=await fetch(API+"/publicaciones?"+q.toString());const j=await r.json();if(!r.ok||!j.ok)throw Error();caja.innerHTML="";if(!j.publicaciones.length){caja.innerHTML='<div class="vacio">Todavía no hay avisos publicados. ¡Pronto encontrarás novedades!</div>';return}j.publicaciones.forEach(p=>{const card=document.createElement("article");card.className="aviso";
+card.style.cursor="pointer";
+card.title="Ver publicación completa";
+card.addEventListener("click",()=>{
+ location.href="/clasificados/publicacion.html?id="+encodeURIComponent(p.id);
+});const foto=document.createElement("img");foto.src=p.foto_url||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect width='100%25' height='100%25' fill='%23e9edf2'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' fill='%2364748b' font-size='18'%3ESin fotograf%C3%ADa%3C/text%3E%3C/svg%3E";foto.alt=p.titulo;foto.loading="lazy";const contenido=document.createElement("div");contenido.className="contenido";if(p.destacada){const tag=document.createElement("span");tag.className="etiqueta";tag.textContent=p.plan_destacado ? "PLAN "+p.plan_destacado.toUpperCase() : "AVISO DESTACADO";if(p.plan_destacado)tag.classList.add("plan-"+p.plan_destacado);contenido.appendChild(tag)}const titulo=document.createElement("h3");titulo.textContent=p.titulo;const precio=document.createElement("div");precio.className="precio";precio.textContent=p.precio>0?"$"+Number(p.precio).toLocaleString("es-CL"):"Consultar precio";const lugar=document.createElement("div");lugar.className="detalle";lugar.textContent=p.comuna||"Chile";contenido.append(titulo,precio,lugar);card.append(foto,contenido);caja.appendChild(card)})}catch(e){caja.innerHTML='<div class="vacio error">No se pudieron cargar los avisos. Intenta nuevamente.</div>'}}
+
+async function cargarPublicidad(){
+ const espacios = {
+  superior: document.getElementById("bannerSuperior"),
+  inferior: document.getElementById("bannerInferior")
+ };
+ const anuncios = {superior:[], inferior:[]};
+ const indices = {superior:0, inferior:0};
+
+ function mostrar(ubicacion){
+  const caja=espacios[ubicacion];
+  if(!caja)return;
+
+  caja.innerHTML="";
+  const lista=anuncios[ubicacion];
+  const contenido=document.createElement("div");
+  contenido.className="contenido-banner";
+
+  if(lista.length){
+   const p=lista[indices[ubicacion] % lista.length];
+   const img=document.createElement("img");
+   img.src=p.imagen_url;
+   img.alt=p.nombre || "Publicidad";
+   img.loading="lazy";
+
+   if(p.enlace){
+    const a=document.createElement("a");
+    a.href=p.enlace;
+    a.target="_blank";
+    a.rel="noopener noreferrer";
+    a.appendChild(img);
+    contenido.appendChild(a);
+   }else{
+    contenido.appendChild(img);
+   }
+
+   indices[ubicacion]=(indices[ubicacion]+1)%lista.length;
+
+   const etiqueta=document.createElement("span");
+   etiqueta.className="etiqueta-anuncio";
+   etiqueta.textContent="ANUNCIO";
+   caja.appendChild(etiqueta);
+  }else{
+   contenido.textContent="Tu negocio puede aparecer aquí";
+  }
+
+  const boton=document.createElement("button");
+  boton.type="button";
+  boton.className="contratar-banner";
+  boton.textContent="TU PUBLICIDAD AQUÍ";
+  boton.addEventListener("click",()=>{
+   alert("Contratación de publicidad: estamos preparando el formulario de pago.");
+  });
+
+  caja.appendChild(contenido);
+  caja.appendChild(boton);
+ }
+
+ try{
+  const r=await fetch(API+"/publicidad");
+  const j=await r.json();
+  if(!r.ok||!j.ok)throw Error("No se pudo cargar la publicidad.");
+
+  (j.publicidad||[]).forEach(p=>{
+   if(p.ubicacion==="superior"||p.ubicacion==="inferior"){
+    if(p.imagen_url)anuncios[p.ubicacion].push(p);
+   }
+  });
+
+  mostrar("superior");
+  mostrar("inferior");
+
+  setInterval(()=>{
+   mostrar("superior");
+   mostrar("inferior");
+  },7000);
+
+ }catch(e){
+  console.error("Publicidad:",e);
+  mostrar("superior");
+  mostrar("inferior");
+ }
+}
+
+document.getElementById("formBuscar").addEventListener("submit",e=>{e.preventDefault();cargarAvisos()});document.getElementById("limpiarFiltros").addEventListener("click",()=>{document.getElementById("busqueda").value="";document.getElementById("comuna").value="";categoriaActiva="";document.querySelectorAll(".categoria").forEach(x=>x.classList.remove("activa"));cargarAvisos()});document.getElementById("botonPublicar").addEventListener("click",e=>{e.preventDefault();location.href="/clasificados/vendedor/"});
+(async()=>{
+ try{
+  await SelectorUbicacion.cargar();
+  SelectorUbicacion.iniciar("region","comuna");
+ }catch(e){console.error("Ubicaciones:",e)}
+ cargarCategorias();cargarAvisos();cargarPublicidad();
+})();
+</script>
+</body>
+</html>

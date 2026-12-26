@@ -280,7 +280,7 @@ router.get("/mis-publicaciones", async (req, res) => {
 
     const { data, error } = await sesion.auth
       .from("clasificados_publicaciones")
-      .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at")
+      .select('id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas')
       .eq("vendedor_id", sesion.user.id)
       .order("created_at", { ascending: false });
 
@@ -360,7 +360,13 @@ router.post("/publicaciones", async (req, res) => {
     const sesion = await autenticarVendedor(req, res);
     if (!sesion) return;
 
-    const { titulo, descripcion, precio, comuna, categoria_id, condicion = "usado" } = req.body || {};
+    const {
+      titulo, descripcion, precio, comuna, categoria_id,
+      condicion = "usado",
+      tipo_vehiculo, marca, modelo, año, kilometraje,
+      cilindrada_cc, color, puertas, dormitorios, banos,
+      metros_cuadrados, capacidad_personas
+    } = req.body || {};
     const valor = Number(precio);
 
     if (
@@ -381,6 +387,18 @@ router.post("/publicaciones", async (req, res) => {
       comuna: comuna.trim(),
       condicion,
       categoria_id: categoria_id || null,
+      tipo_vehiculo: tipo_vehiculo || null,
+      marca: marca || null,
+      modelo: modelo || null,
+      "año": año ? Number(año) : null,
+      kilometraje: kilometraje !== "" && kilometraje != null ? Number(kilometraje) : null,
+      cilindrada_cc: cilindrada_cc !== "" && cilindrada_cc != null ? Number(cilindrada_cc) : null,
+      color: color || null,
+      puertas: puertas !== "" && puertas != null ? Number(puertas) : null,
+      dormitorios: dormitorios !== "" && dormitorios != null ? Number(dormitorios) : null,
+      banos: banos !== "" && banos != null ? Number(banos) : null,
+      metros_cuadrados: metros_cuadrados !== "" && metros_cuadrados != null ? Number(metros_cuadrados) : null,
+      capacidad_personas: capacidad_personas !== "" && capacidad_personas != null ? Number(capacidad_personas) : null,
       estado: "publicado",
       destacada: false
     };
@@ -487,7 +505,12 @@ router.patch("/publicaciones/:id", async (req, res) => {
     const sesion = await autenticarVendedor(req, res);
     if (!sesion) return;
 
-    const permitidos = ["titulo", "descripcion", "precio", "comuna", "categoria_id", "condicion"];
+    const permitidos = [
+      "titulo", "descripcion", "precio", "comuna", "categoria_id", "condicion",
+      "tipo_vehiculo", "marca", "modelo", "año", "kilometraje",
+      "cilindrada_cc", "color", "puertas", "dormitorios", "banos",
+      "metros_cuadrados", "capacidad_personas"
+    ];
     const cambios = {};
     for (const campo of permitidos) {
       if (req.body && Object.prototype.hasOwnProperty.call(req.body, campo)) {
@@ -524,12 +547,30 @@ router.patch("/publicaciones/:id", async (req, res) => {
     if (cambios.comuna) cambios.comuna = cambios.comuna.trim();
     if (cambios.precio !== undefined) cambios.precio = Number(cambios.precio);
 
+    const camposNumericos = [
+      "año", "kilometraje", "cilindrada_cc", "puertas",
+      "dormitorios", "banos", "metros_cuadrados", "capacidad_personas"
+    ];
+
+    for (const campo of camposNumericos) {
+      if (cambios[campo] !== undefined) {
+        cambios[campo] = cambios[campo] === "" || cambios[campo] === null
+          ? null
+          : Number(cambios[campo]);
+
+        if (cambios[campo] !== null &&
+            (!Number.isFinite(cambios[campo]) || cambios[campo] < 0)) {
+          return res.status(400).json({ ok: false, mensaje: "Valor inválido en " + campo });
+        }
+      }
+    }
+
     const { data, error } = await sesion.auth
       .from("clasificados_publicaciones")
       .update(cambios)
       .eq("id", req.params.id)
       .eq("vendedor_id", sesion.user.id)
-      .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at")
+      .select('id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas')
       .maybeSingle();
 
     if (error) return errorServidor(res, error);
@@ -646,7 +687,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
     try {
       const { data, error } = await supabase
         .from("clasificados_publicaciones")
-        .select("id,vendedor_id,titulo,descripcion,precio,comuna,condicion,foto_url,estado,destacada,created_at,categoria_id")
+        .select('id,vendedor_id,titulo,descripcion,precio,comuna,condicion,foto_url,estado,destacada,created_at,categoria_id,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas')
         .eq("id", req.params.id)
         .eq("estado", "publicado")
         .maybeSingle();

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seguir mi bus | Buses VientoSur</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef4fa;font-family:Arial,sans-serif;color:#17365d}
+header{background:#123c70;color:white;text-align:center;padding:24px}
+header h1{margin:0;font-size:25px}
+main{max-width:480px;margin:20px auto;padding:12px}
+section{background:white;padding:23px;border-radius:18px;box-shadow:0 4px 18px #123c7015}
+h2{margin-top:0}
+button,select{width:100%;padding:15px;border-radius:10px;font-size:16px}
+button{background:#087c59;color:white;border:0;font-weight:bold;margin-top:12px}
+button:disabled{opacity:.5}
+select{background:white;border:1px solid #aabed0}
+#resultado{margin-top:20px;line-height:1.6}
+#minutos{font-size:38px;font-weight:bold;color:#087c59}
+small{color:#64748b}
+a{color:#1456a0}
+</style>
+</head>
+<body>
+<header><h1>🚌 BUSES VIENTOSUR</h1><p>Seguir mi bus</p></header>
+<main>
+<section>
+<h2>¿Cuánto falta para que llegue?</h2>
+<p>Activa tu ubicación para consultar el bus de tu pasaje.</p>
+<label for="pasaje">Selecciona tu pasaje</label>
+<select id="pasaje"><option value="">Cargando pasajes...</option></select>
+<button id="gps">ACTIVAR MI GPS</button>
+<div id="resultado" role="status"></div>
+<p><small>La estimación es aproximada. No representa necesariamente el tiempo real por carretera.</small></p>
+<a href="/">Volver al inicio</a>
+</section>
+</main>
+<script>
+const token=sessionStorage.getItem("vientosur_token")||"";
+const selector=document.getElementById("pasaje");
+const resultado=document.getElementById("resultado");
+const boton=document.getElementById("gps");
+let ubicacion=null;
+let temporizador=null;
+let vigilancia=null;
+
+async function api(ruta,opciones={}) {
+  const respuesta=await fetch("/api/seguir-mi-bus/"+ruta,{
+    ...opciones,
+    cache:"no-store",
+    headers:{
+      Authorization:"Bearer "+token,
+      ...(opciones.headers||{})
+    }
+  });
+  const datos=await respuesta.json();
+  if(!respuesta.ok||!datos.ok)
+    throw new Error(datos.mensaje||"No se pudo consultar el seguimiento.");
+  return datos;
+}
+
+async function cargar() {
+  if(!token) {
+    resultado.textContent="Debes iniciar sesión para ver tus pasajes.";
+    selector.innerHTML='<option value="">Sin sesión</option>';
+    boton.disabled=true;
+    return;
+  }
+  try {
+    const datos=await api("pasajes");
+    selector.replaceChildren();
+    if(!datos.pasajes.length){
+      selector.innerHTML='<option value="">No hay pasajes disponibles</option>';
+      resultado.textContent="No encontramos pasajes pagados próximos asociados al correo de tu cuenta.";
+      boton.disabled=true;
+      return;
+    }
+    for(const p of datos.pasajes){
+      const opcion=document.createElement("option");
+      opcion.value=p.id;
+      opcion.textContent=p.fecha+" · "+String(p.hora).slice(0,5)+" · "+p.ruta;
+      selector.appendChild(opcion);
+    }
+  }catch(error){
+    resultado.textContent=error.message;
+    boton.disabled=true;
+  }
+}
+
+async function actualizar(){
+  if(!ubicacion||!selector.value)return;
+  try{
+    const d=await api("consultar",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        venta_id:selector.value,
+        latitud:ubicacion.coords.latitude,
+        longitud:ubicacion.coords.longitude
+      })
+    });
+    resultado.replaceChildren();
+    if(d.estado==="activo"){
+      const titulo=document.createElement("div");
+      titulo.id="minutos";
+      titulo.textContent="≈ "+d.minutos+" min";
+      const detalle=document.createElement("p");
+      detalle.textContent=d.mensaje;
+      resultado.append(titulo,detalle);
+    }else{
+      resultado.textContent=d.mensaje;
+    }
+  }catch(error){
+    resultado.textContent=error.message;
+  }
+}
+
+boton.onclick=()=>{
+  if(!navigator.geolocation){
+    resultado.textContent="Este dispositivo no permite consultar el GPS.";
+    return;
+  }
+  boton.disabled=true;
+  resultado.textContent="Solicitando permiso para usar tu ubicación...";
+
+  vigilancia=navigator.geolocation.watchPosition(
+    posicion=>{
+      ubicacion=posicion;
+      boton.textContent="GPS ACTIVADO";
+      actualizar();
+      if(!temporizador)
+        temporizador=setInterval(actualizar,20000);
+    },
+    error=>{
+      resultado.textContent="No se pudo acceder a tu GPS. Revisa los permisos de ubicación.";
+      boton.disabled=false;
+    },
+    {enableHighAccuracy:true,maximumAge:15000,timeout:20000}
+  );
+};
+
+selector.onchange=()=>{if(ubicacion)actualizar();};
+window.addEventListener("pagehide",()=>{
+  if(temporizador)clearInterval(temporizador);
+  if(vigilancia!==null)navigator.geolocation.clearWatch(vigilancia);
+});
+cargar();
+</script>
+</body>
+</html>

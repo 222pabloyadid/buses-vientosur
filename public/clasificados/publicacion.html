@@ -378,6 +378,32 @@ async function cargarPublicacion(){
    if(!isNaN(fecha.getTime()))principal.appendChild(texto("div","fecha","Publicado el "+fecha.toLocaleDateString("es-CL")));
   }
 
+  const caracteristicas = [
+   ["Tipo de vehículo",p.tipo_vehiculo],
+   ["Marca",p.marca],
+   ["Modelo",p.modelo],
+   ["Año",p["año"]],
+   ["Kilometraje",p.kilometraje],
+   ["Cilindrada (cc)",p.cilindrada_cc],
+   ["Color",p.color],
+   ["Puertas",p.puertas],
+   ["Dormitorios",p.dormitorios],
+   ["Baños",p.banos],
+   ["Metros cuadrados",p.metros_cuadrados],
+   ["Capacidad máxima",p.capacidad_personas ? p.capacidad_personas+" personas" : null]
+  ].filter(([nombre,valor]) => valor !== null && valor !== undefined && valor !== "");
+
+  if(caracteristicas.length){
+   principal.appendChild(texto("h2","","Características"));
+   const lista=document.createElement("ul");
+   caracteristicas.forEach(([nombre,valor])=>{
+    const item=document.createElement("li");
+    item.textContent=nombre+": "+valor;
+    lista.appendChild(item);
+   });
+   principal.appendChild(lista);
+  }
+
   principal.appendChild(document.createElement("hr")).className="separador";
   principal.appendChild(texto("h2","","Descripción"));
   principal.appendChild(texto("p","descripcion",p.descripcion||"El vendedor no agregó una descripción."));

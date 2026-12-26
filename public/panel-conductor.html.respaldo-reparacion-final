@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VientoSur | Panel conductor</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:#f2f4f7;
+  font-family:Arial,sans-serif;
+  color:#17212b;
+}
+
+main{
+  max-width:450px;
+  margin:auto;
+  padding:10px;
+}
+
+header{
+  background:#111827;
+  color:white;
+  padding:15px;
+  border-radius:16px;
+  text-align:left;
+}
+
+header h2{
+  margin:0;
+  font-size:21px;
+  letter-spacing:1px;
+}
+
+header p{
+  margin:5px 0 0;
+  font-size:13px;
+  color:#cbd5e1;
+}
+
+section{
+  background:white;
+  padding:13px;
+  margin-top:9px;
+  border-radius:15px;
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+}
+
+section h3{
+  font-size:15px;
+  margin:0 0 10px;
+}
+
+section p{
+  font-size:13px;
+  margin:7px 0;
+}
+
+label{
+  display:block;
+  font-size:12px;
+  font-weight:bold;
+  margin-top:8px;
+}
+
+select,button{
+  width:100%;
+  padding:11px;
+  margin-top:7px;
+  border-radius:10px;
+  font-size:14px;
+}
+
+select{
+  border:1px solid #d5dce5;
+  background:#f8fafc;
+}
+
+button{
+  border:0;
+  background:#111827;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+}
+
+#iniciar{
+  background:#16a34a;
+}
+
+#finalizar{
+  background:#dc2626;
+}
+
+#gps{
+  background:#2563eb;
+}
+
+#escanear{
+  background:#111827;
+}
+
+#estadoGPS{
+  font-size:12px;
+  color:#475569;
+}
+
+.total{
+  font-size:28px;
+  font-weight:bold;
+  text-align:left;
+}
+
+small{
+  font-size:11px;
+  color:#64748b;
+}
+
+#mensaje{
+  font-size:12px;
+  margin-top:7px;
+}
+
+.acciones-rapidas{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+
+.acciones-rapidas section{
+  margin-top:0;
+  min-width:0;
+}
+
+.acciones-rapidas button{
+  min-height:49px;
+  font-size:13px;
+}
+
+details{
+  background:white;
+  border-radius:15px;
+  margin-top:9px;
+  padding:13px;
+}
+
+summary{
+  font-weight:bold;
+  font-size:14px;
+  cursor:pointer;
+  padding:5px 0;
+}
+
+details section{
+  box-shadow:none;
+  padding:8px 0;
+}
+
+#listaPasajesVendidos{
+  max-height:230px;
+  overflow-y:auto;
+}
+
+#resumenPasajes{
+  font-size:12px;
+}
+
+@media(max-width:360px){
+  main{padding:7px}
+  section{padding:10px}
+  .acciones-rapidas{gap:6px}
+  button{font-size:12px}
+}
+</style>
+
+</head>
+<body>
+<main>
+<header>
+<h2>🚌 VIENTOSUR</h2>
+<p id="nombre">Panel del conductor</p>
+</header>
+
+
+<section>
+<h3>Mi recorrido</h3>
+
+<label for="ruta">Ruta habilitada</label>
+<select id="ruta">
+<option value="">Seleccionar ruta</option>
+</select>
+
+<label for="hora">Horario</label>
+<select id="hora">
+<option value="">Seleccionar horario</option>
+</select>
+
+<button id="iniciar" disabled>
+INICIAR RECORRIDO
+</button>
+
+<p id="mensaje" role="status"></p>
+
+<button id="finalizar" disabled>
+FINALIZAR RECORRIDO
+</button>
+</section>
+
+<div class="acciones-rapidas">
+
+<section>
+<h3>GPS</h3>
+<button id="gps" disabled>
+ACTIVAR GPS
+</button>
+<p id="estadoGPS">GPS desactivado</p>
+<button id="gpsPrueba" type="button"
+style="background:#eab308;color:#111827">
+PROBAR GPS
+</button>
+<p id="estadoGPSPrueba">Prueba desactivada</p>
+
+</section>
+
+<section>
+<h3>Escáner QR</h3>
+<button id="escanear" disabled>
+ESCANEAR QR
+</button>
+<small>Validar boletos</small>
+</section>
+
+</div>
+
+<section>
+<h3>Producción de hoy</h3>
+<div class="total" id="total">$0</div>
+<p id="cantidad">0 boletos validados</p>
+</section>
+
+<details>
+<summary>Mis pasajes vendidos</summary>
+<section>
+<p id="resumenPasajes">
+Esperando recorrido...
+</p>
+<div id="listaPasajesVendidos"></div>
+<small>Actualización cada 15 segundos.</small>
+</section>
+</details>
+
+<details>
+<summary>Incidencias del recorrido</summary>
+<section>
+<p>Reportar fallas, accidentes u otros problemas.</p>
+
+<label for="motivoIncidencia">Motivo</label>
+<select id="motivoIncidencia">
+<option value="falla_mecanica">
+Falla mecánica / Bus en pana
+</option>
+<option value="accidente">Accidente</option>
+<option value="otra">Otra incidencia</option>
+</select>
+
+<button id="reportarIncidencia"
+type="button"
+disabled
+style="background:#b91c1c">
+REPORTAR INCIDENCIA
+</button>
+
+<p id="estadoIncidencia" role="status"></p>
+</section>
+</details>
+
+<details>
+<summary>Más opciones</summary>
+<section>
+<button id="descargar" disabled>
+DESCARGAR PRODUCCIÓN
+</button>
+<button id="salir">
+CERRAR SESIÓN
+</button>
+</section>
+</details>
+</main>
+
+<script>
+const token=sessionStorage.getItem("vientosur_conductor_token");
+if(!token)location.replace("/conductor.html");
+
+
+const ruta = document.getElementById("ruta");
+const hora = document.getElementById("hora");
+const mensaje = document.getElementById("mensaje");
+
+let horariosDisponibles = {};
+
+async function cargarHorarios() {
+  try {
+    const respuesta = await fetch("/api/conductor/horarios", {
+      headers: {
+        Authorization: "Bearer " + token
+      },
+      cache: "no-store"
+    });
+
+    if (!respuesta.ok) {
+      throw new Error("No se pudieron cargar los horarios");
+    }
+
+    const datos = await respuesta.json();
+    horariosDisponibles = datos.horarios || {};
+
+    ruta.innerHTML = '<option value="">Seleccionar ruta</option>';
+
+    Object.keys(horariosDisponibles).forEach(clave => {
+      const opcion = document.createElement("option");
+      opcion.value = clave;
+      opcion.textContent = clave.replaceAll("_", " - ");
+      ruta.appendChild(opcion);
+    });
+
+    mensaje.textContent = "Selecciona tu recorrido y horario.";
+
+  } catch (error) {
+    mensaje.textContent = error.message;
+  }
+}
+
+ruta.addEventListener("change", () => {
+  hora.innerHTML = '<option value="">Seleccionar horario</option>';
+
+  (horariosDisponibles[ruta.value] || []).forEach(item => {
+    const valor = typeof item === "string" ? item : item.hora;
+    const opcion = document.createElement("option");
+    opcion.value = valor;
+    opcion.textContent = valor + " hrs";
+    hora.appendChild(opcion);
+  });
+
+  document.getElementById("iniciar").disabled = !hora.value;
+});
+
+hora.addEventListener("change", () => {
+  document.getElementById("iniciar").disabled = !hora.value;
+});
+
+async function verificarSesion(){
+  try{
+    const res=await fetch("/api/conductor/yo",{
+      headers:{Authorization:"Bearer "+token}
+    });
+    if(!res.ok)throw new Error();
+    const datos=await res.json();
+    document.getElementById("nombre").textContent=
+      datos.conductor.nombre;
+  }catch{
+    sessionStorage.removeItem("vientosur_conductor_token");
+    location.replace("/conductor.html");
+  }
+}
+
+
+let recorridoActivo = null;
+
+document.getElementById("iniciar").onclick = async () => {
+  const boton = document.getElementById("iniciar");
+
+  if (!ruta.value || !hora.value || recorridoActivo) return;
+
+  boton.disabled = true;
+  mensaje.textContent = "Iniciando recorrido...";
+
+  try {
+    const respuesta = await fetch("/api/conductor/iniciar", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        ruta: ruta.value,
+        hora: hora.value
+      })
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok || !datos.ok) {
+      throw new Error(datos.mensaje || "No se pudo iniciar");
+    }
+
+    recorridoActivo = datos.recorrido_id;
+    document.getElementById("gps").disabled = false;
+    document.getElementById("escanear").disabled = false;
+    document.getElementById("finalizar").disabled = false;
+  document.getElementById("reportarIncidencia").disabled = false;
+
+    ruta.disabled = true;
+    hora.disabled = true;
+
+    boton.textContent = "RECORRIDO INICIADO";
+
+    mensaje.textContent =
+      "Recorrido iniciado: " + hora.value + " hrs";
+
+  } catch (error) {
+    mensaje.textContent = error.message;
+    boton.disabled = false;
+  }
+};
+
+
+function mostrarRecorridoActivo(recorrido) {
+  recorridoActivo = recorrido.id;
+  document.getElementById("gps").disabled = false;
+  document.getElementById("escanear").disabled = false;
+
+  ruta.disabled = true;
+  hora.disabled = true;
+
+  document.getElementById("iniciar").disabled = true;
+  document.getElementById("iniciar").textContent =
+    "RECORRIDO INICIADO";
+
+  document.getElementById("finalizar").disabled = false;
+  document.getElementById("reportarIncidencia").disabled = false;
+
+  mensaje.textContent =
+    "Recorrido activo: " + recorrido.hora + " hrs";
+}
+
+async function recuperarRecorrido() {
+  try {
+    const respuesta = await fetch(
+      "/api/conductor/recorrido-activo",
+      {
+        headers: {
+          Authorization: "Bearer " + token
+        },
+        cache: "no-store"
+      }
+    );
+
+    if (!respuesta.ok) return;
+
+    const datos = await respuesta.json();
+
+    if (datos.recorrido) {
+      mostrarRecorridoActivo(datos.recorrido);
+    }
+  } catch (error) {
+    console.error("Error recuperando recorrido:", error);
+  }
+}
+
+document.getElementById("finalizar").onclick = async () => {
+  if (!recorridoActivo) return;
+
+  const boton = document.getElementById("finalizar");
+  boton.disabled = true;
+
+  try {
+    const respuesta = await fetch("/api/conductor/finalizar", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token
+      }
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok || !datos.ok) {
+      throw new Error("No se pudo finalizar");
+    }
+
+    recorridoActivo = null;
+    detenerGPSConductor();
+    document.getElementById("gps").disabled = true;
+    await cerrarCamaraQR();
+    document.getElementById("escanear").disabled = true;
+
+    ruta.disabled = false;
+    hora.disabled = false;
+
+    document.getElementById("iniciar").textContent =
+      "INICIAR RECORRIDO";
+
+    document.getElementById("iniciar").disabled =
+      !ruta.value || !hora.value;
+
+    mensaje.textContent = "Recorrido finalizado.";
+
+  } catch (error) {
+    mensaje.textContent = error.message;
+    boton.disabled = false;
+  }
+};
+
+document.getElementById("salir").onclick=()=>{
+  sessionStorage.removeItem("vientosur_conductor_token");
+  location.replace("/conductor.html");
+};
+
+verificarSesion();
+cargarHorarios();
+recuperarRecorrido();
+</script>
+
+<div id="lector-qr" style="display:none; padding:15px">
+  <h3>Escanear boleto del pasajero</h3>
+  <div id="camara-qr" style="max-width:400px"></div>
+  <p id="resultado-qr"></p>
+  <button id="cerrar-qr" type="button">CERRAR CÁMARA</button>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+let lectorQR = null;
+let procesandoQR = false;
+
+async function cerrarCamaraQR() {
+  if (lectorQR) {
+    try {
+      await lectorQR.stop();
+    } catch (_) {}
+    try {
+      lectorQR.clear();
+    } catch (_) {}
+    lectorQR = null;
+  }
+  document.getElementById("lector-qr").style.display = "none";
+}
+
+document.getElementById("cerrar-qr").onclick = cerrarCamaraQR;
+
+document.getElementById("escanear").onclick = async () => {
+  if (!recorridoActivo) {
+    alert("Primero debes iniciar un recorrido.");
+    return;
+  }
+
+  if (lectorQR) return;
+
+  document.getElementById("lector-qr").style.display = "block";
+  document.getElementById("resultado-qr").textContent =
+    "Apunta la cámara al código QR del boleto.";
+
+  try {
+    lectorQR = new Html5Qrcode("camara-qr");
+
+    await lectorQR.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 250 },
+      async (codigo) => {
+        if (procesandoQR) return;
+        procesandoQR = true;
+
+        try {
+          await lectorQR.pause();
+
+          const respuesta = await fetch("/api/conductor/validar-qr", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token
+            },
+            body: JSON.stringify({
+              codigo_qr: codigo,
+              recorrido_id: recorridoActivo
+            })
+          });
+
+          const datos = await respuesta.json();
+
+          document.getElementById("resultado-qr").textContent =
+            datos.ok
+              ? "BOLETO VÁLIDO - $" +
+                Number(datos.precio).toLocaleString("es-CL")
+              : "BOLETO RECHAZADO: " +
+                (datos.mensaje || "No válido");
+
+          if (datos.ok) {
+            await actualizarProduccion();
+            await cerrarCamaraQR();
+          } else if (lectorQR) {
+            lectorQR.resume();
+          }
+
+        } catch (error) {
+          document.getElementById("resultado-qr").textContent =
+            "Error al validar boleto.";
+          if (lectorQR) {
+            try { lectorQR.resume(); } catch (_) {}
+          }
+        } finally {
+          procesandoQR = false;
+        }
+      },
+      () => {}
+    );
+  } catch (error) {
+    alert("No se pudo abrir la cámara.");
+    await cerrarCamaraQR();
+  }
+};
+</script>
+
+<script>
+async function actualizarProduccion() {
+  const tokenProduccion = sessionStorage.getItem(
+    "vientosur_conductor_token"
+  );
+
+  if (!tokenProduccion) return;
+
+  try {
+    const respuesta = await fetch("/api/conductor/produccion", {
+      headers: {
+        Authorization: "Bearer " + tokenProduccion
+      },
+      cache: "no-store"
+    });
+
+    if (!respuesta.ok) return;
+
+    const datos = await respuesta.json();
+
+    if (!datos.ok) return;
+
+    document.getElementById("total").textContent =
+      "$" + Number(datos.total || 0).toLocaleString("es-CL");
+
+    document.getElementById("cantidad").textContent =
+      Number(datos.cantidad || 0);
+
+    document.getElementById("descargar").disabled = false;
+
+  } catch (error) {
+    console.error("Error consultando producción:", error);
+  }
+}
+
+actualizarProduccion();
+
+setInterval(actualizarProduccion, 30000);
+</script>
+
+
+<script>
+document.getElementById("descargar").addEventListener("click", async () => {
+  const boton = document.getElementById("descargar");
+  boton.disabled = true;
+
+  try {
+    const token = sessionStorage.getItem("vientosur_conductor_token");
+
+    const [respuestaProduccion, respuestaConductor] = await Promise.all([
+      fetch("/api/conductor/produccion", {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store"
+      }),
+      fetch("/api/conductor/yo", {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store"
+      })
+    ]);
+
+    if (!respuestaProduccion.ok || !respuestaConductor.ok) {
+      throw new Error("No se pudieron consultar los datos.");
+    }
+
+    const produccion = await respuestaProduccion.json();
+    const perfil = await respuestaConductor.json();
+
+    if (!produccion.ok || !perfil.ok) {
+      throw new Error("No se pudo generar el comprobante.");
+    }
+
+    const nombre = perfil.conductor?.nombre || "Conductor";
+    const fecha = produccion.fecha;
+    const cantidad = Number(produccion.cantidad || 0);
+    const total = Number(produccion.total || 0);
+
+    const escapar = valor => String(valor).replace(
+      /[&<>"']/g,
+      caracter => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[caracter]
+    );
+
+    const ventana = window.open("", "_blank");
+
+    if (!ventana) {
+      throw new Error("Permite las ventanas emergentes para descargar.");
+    }
+
+    ventana.document.write(`
+      <!DOCTYPE html>
+      <html lang="es">
+      <head>
+        <meta charset="UTF-8">
+        <title>Producción diaria VientoSur</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 35px; }
+          h1 { color: #17365d; }
+          .dato { margin: 16px 0; font-size: 18px; }
+          .total { font-size: 28px; font-weight: bold; }
+          @media print {
+            button { display: none; }
+          }
+        </style>
+      </head>
+      <body>
+        <h1>BUSES VIENTOSUR</h1>
+        <h2>Comprobante de producción diaria</h2>
+        <div class="dato"><b>Conductor:</b> ${escapar(nombre)}</div>
+        <div class="dato"><b>Fecha:</b> ${escapar(fecha)}</div>
+        <div class="dato"><b>Boletos validados:</b> ${cantidad}</div>
+        <div class="dato total">
+          Total producido: $${total.toLocaleString("es-CL")}
+        </div>
+        <p>Producción registrada mediante validación de boletos QR.</p>
+        <button onclick="window.print()">GUARDAR COMO PDF / IMPRIMIR</button>
+      
+<script>
+let vigilanciaGPSConductor = null;
+let enviandoGPSConductor = false;
+
+function detenerGPSConductor() {
+  if (vigilanciaGPSConductor !== null) {
+    navigator.geolocation.clearWatch(vigilanciaGPSConductor);
+    vigilanciaGPSConductor = null;
+  }
+
+  const boton = document.getElementById("gps");
+  boton.textContent = "ACTIVAR GPS";
+  document.getElementById("estadoGPS").textContent = "GPS desactivado";
+}
+
+function iniciarGPSConductor() {
+  if (!recorridoActivo) {
+    alert("Primero debes iniciar un recorrido.");
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    alert("Este celular no admite geolocalización.");
+    return;
+  }
+
+  if (vigilanciaGPSConductor !== null) return;
+
+  const boton = document.getElementById("gps");
+  boton.textContent = "ACTIVANDO GPS...";
+  document.getElementById("estadoGPS").textContent = "Buscando ubicación...";
+
+  vigilanciaGPSConductor = navigator.geolocation.watchPosition(
+    async posicion => {
+      boton.textContent = "ENVIANDO GPS...";
+
+      if (enviandoGPSConductor || !recorridoActivo) return;
+
+      enviandoGPSConductor = true;
+
+      try {
+        const tokenGPS = sessionStorage.getItem(
+          "vientosur_conductor_token"
+        );
+
+        const respuesta = await fetch("/api/conductor/ubicacion", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + tokenGPS
+          },
+          body: JSON.stringify({
+            latitud: posicion.coords.latitude,
+            longitud: posicion.coords.longitude
+          })
+        });
+
+        if (!respuesta.ok) {
+          throw new Error("El servidor rechazó la ubicación");
+        }
+
+        const datos = await respuesta.json();
+
+        if (!datos.ok) {
+          throw new Error("No se confirmó la ubicación");
+        }
+
+        boton.textContent = "GPS CONECTADO";
+        document.getElementById("estadoGPS").textContent =
+          "Ubicación enviada correctamente: " +
+          new Date().toLocaleTimeString("es-CL");
+      } catch (error) {
+        console.error("Error enviando GPS:", error);
+        boton.textContent = "GPS SIN CONEXIÓN";
+        document.getElementById("estadoGPS").textContent =
+          "No se pudo enviar la ubicación al servidor.";
+      } finally {
+        enviandoGPSConductor = false;
+      }
+    },
+    error => {
+      console.error("Error GPS:", error);
+      detenerGPSConductor();
+      alert("No se pudo obtener la ubicación. Revisa los permisos del celular.");
+    },
+    {
+      enableHighAccuracy: true,
+      maximumAge: 10000,
+      timeout: 20000
+    }
+  );
+}
+
+document.getElementById("gps").addEventListener("click", () => {
+  if (vigilanciaGPSConductor !== null) {
+    detenerGPSConductor();
+  } else {
+    iniciarGPSConductor();
+  }
+});
+</script>
+
+
+<script>
+let actualizandoPasajes = false;
+
+async function cargarPasajesVendidos() {
+  if (actualizandoPasajes) return;
+
+  actualizandoPasajes = true;
+
+  const resumen = document.getElementById("resumenPasajes");
+  const lista = document.getElementById("listaPasajesVendidos");
+
+  try {
+    const tokenPasajes = sessionStorage.getItem(
+      "vientosur_conductor_token"
+    );
+
+    if (!tokenPasajes) return;
+
+    const respuesta = await fetch(
+      "/api/conductor/pasajes-vendidos",
+      {
+        headers: {
+          Authorization: "Bearer " + tokenPasajes
+        },
+        cache: "no-store"
+      }
+    );
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok || !datos.ok) {
+      throw new Error(datos.mensaje || "Error consultando pasajes");
+    }
+
+    lista.replaceChildren();
+
+    if (!datos.recorrido) {
+      resumen.textContent = "Inicia un recorrido para ver sus pasajes.";
+      return;
+    }
+
+    const cantidad = Number(datos.cantidad || 0);
+    const abordados = Number(datos.abordados || 0);
+    const pendientes = cantidad - abordados;
+
+    resumen.textContent =
+      "Vendidos: " + cantidad +
+      " | Pendientes: " + pendientes +
+      " | Abordados: " + abordados;
+
+    if (!cantidad) {
+      lista.textContent = "Todavía no hay pasajes vendidos para esta salida.";
+      return;
+    }
+
+    (datos.pasajes || []).forEach((pasaje, indice) => {
+      const tarjeta = document.createElement("div");
+
+      tarjeta.style.cssText =
+        "padding:12px;margin:10px 0;border:1px solid #dbe3ee;" +
+        "border-radius:12px;background:#f8fafc;color:#172554;";
+
+      const titulo = document.createElement("strong");
+      titulo.textContent =
+        (indice + 1) + ". ASIENTO " + pasaje.asiento;
+
+      const trayecto = document.createElement("p");
+      trayecto.textContent =
+        "📍 SUBE: " + pasaje.sube +
+        " → BAJA: " + pasaje.baja;
+
+      const estado = document.createElement("p");
+      estado.textContent = pasaje.abordado
+        ? "✅ YA ABORDÓ"
+        : "🟠 PENDIENTE DE SUBIR";
+
+      estado.style.fontWeight = "bold";
+
+      tarjeta.append(titulo, trayecto, estado);
+      lista.appendChild(tarjeta);
+    });
+
+  } catch (error) {
+    resumen.textContent = "No se pudieron actualizar los pasajes.";
+    console.error("ERROR PASAJES:", error);
+  } finally {
+    actualizandoPasajes = false;
+  }
+}
+
+cargarPasajesVendidos();
+
+setInterval(cargarPasajesVendidos, 15000);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) cargarPasajesVendidos();
+});
+</script>
+
+
+<script>
+async function enviarIncidenciaConductor() {
+  const boton = document.getElementById("reportarIncidencia");
+  const estado = document.getElementById("estadoIncidencia");
+  const motivo = document.getElementById("motivoIncidencia").value;
+
+  if (!confirm(
+    "¿Confirmas que deseas reportar una incidencia? " +
+    "La administración recibirá el aviso."
+  )) return;
+
+  boton.disabled = true;
+  estado.textContent = "Enviando incidencia...";
+
+  try {
+    const token = sessionStorage.getItem(
+      "vientosur_conductor_token"
+    );
+
+    const respuesta = await fetch("/api/conductor/incidencia", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({ motivo })
+    });
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok || !datos.ok) {
+      if (respuesta.status === 409) {
+        estado.textContent =
+          "Esta incidencia ya fue reportada anteriormente.";
+        return;
+      }
+
+      throw new Error(
+        datos.mensaje || "No se pudo enviar la incidencia"
+      );
+    }
+
+    estado.textContent =
+      "✅ INCIDENCIA REGISTRADA. " +
+      "La administración podrá revisar el reporte.";
+
+    boton.textContent = "INCIDENCIA REPORTADA";
+
+  } catch (error) {
+    estado.textContent = "❌ " + error.message;
+    boton.disabled = false;
+  }
+}
+
+document.getElementById("reportarIncidencia")
+  .addEventListener("click", enviarIncidenciaConductor);
+</script>
+
+
+<script>
+(() => {
+  let vigilancia = null;
+  let enviando = false;
+  let generacion = 0;
+
+  const boton = document.getElementById("gpsPrueba");
+  const estado = document.getElementById("estadoGPSPrueba");
+
+  async function detener() {
+    generacion++;
+
+    if (vigilancia !== null) {
+      navigator.geolocation.clearWatch(vigilancia);
+      vigilancia = null;
+    }
+
+    boton.textContent = "PROBAR GPS";
+    estado.textContent = "Prueba detenida";
+
+    const token = sessionStorage.getItem(
+      "vientosur_conductor_token"
+    );
+
+    try {
+      const respuesta = await fetch(
+        "/api/conductor/gps-prueba/detener",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + token
+          }
+        }
+      );
+
+      if (!respuesta.ok) {
+        throw new Error("No se pudo detener en el servidor");
+      }
+    } catch (error) {
+      estado.textContent = error.message;
+    }
+  }
+
+  boton.addEventListener("click", () => {
+    if (vigilancia !== null) {
+      detener();
+      return;
+    }
+
+    if (recorridoActivo) {
+      estado.textContent =
+        "No se puede probar durante un recorrido.";
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      estado.textContent = "GPS no disponible.";
+      return;
+    }
+
+    const actual = ++generacion;
+
+    boton.textContent = "DETENER PRUEBA";
+    estado.textContent = "Buscando ubicacion...";
+
+    vigilancia = navigator.geolocation.watchPosition(
+      async posicion => {
+        if (enviando || actual !== generacion) return;
+
+        enviando = true;
+
+        try {
+          const token = sessionStorage.getItem(
+            "vientosur_conductor_token"
+          );
+
+          const respuesta = await fetch(
+            "/api/conductor/gps-prueba",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token
+              },
+              body: JSON.stringify({
+                latitud: posicion.coords.latitude,
+                longitud: posicion.coords.longitude
+              })
+            }
+          );
+
+          const datos = await respuesta.json();
+
+          if (!respuesta.ok || !datos.ok) {
+            throw new Error(datos.mensaje || "Error servidor");
+          }
+
+          if (actual === generacion) {
+            estado.textContent =
+              "GPS enviado: " +
+              new Date().toLocaleTimeString("es-CL");
+          }
+        } catch (error) {
+          if (actual === generacion) {
+            estado.textContent = "Error: " + error.message;
+          }
+        } finally {
+          enviando = false;
+        }
+      },
+      error => {
+        if (actual !== generacion) return;
+        estado.textContent = "GPS: " + error.message;
+        detener();
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 20000
+      }
+    );
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (vigilancia !== null) detener();
+  });
+})();
+</script>
+
+</body>
+
+
+</body>
+</html>

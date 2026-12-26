@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administración de Conductores | VientoSur</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172b4d}
+header{background:#123c70;color:white;padding:22px;text-align:center}
+main{max-width:650px;margin:25px auto;padding:15px}
+section{background:white;border-radius:15px;padding:22px;margin-bottom:20px;box-shadow:0 3px 12px #0001}
+h2{margin-top:0}
+input{display:block;width:100%;padding:13px;margin:12px 0;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
+button{background:#1456a0;color:white;border:0;border-radius:9px;padding:13px 18px;font-size:16px;cursor:pointer}
+button:disabled{opacity:.5}
+.conductor{padding:13px 0;border-bottom:1px solid #e2e8f0}
+small{color:#64748b}
+#panel{display:none}
+#mensaje{min-height:24px}
+</style>
+
+<link rel="stylesheet"
+ href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+#mapa-conductores {
+  height: 350px;
+  border-radius: 12px;
+  margin: 15px 0;
+  z-index: 1;
+}
+.conductor-gps {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 13px;
+  text-align: left;
+  background: #e8f1fc;
+  color: #123c70;
+}
+.conductor-gps.seleccionado {
+  background: #123c70;
+  color: white;
+}
+</style>
+
+<style>
+header{padding:13px}
+header h1{font-size:21px;margin:0}
+header p{font-size:12px;margin:5px 0 0}
+main{margin:8px auto;padding:10px}
+section{padding:14px;margin-bottom:10px}
+h2{font-size:17px;margin:0 0 10px}
+input{padding:10px;margin:7px 0}
+button{padding:10px 12px;font-size:13px}
+#mapa-conductores{height:240px}
+.conductor{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:10px 0;
+}
+.acciones{display:flex;gap:5px;flex-wrap:wrap}
+.acciones button{padding:8px;font-size:12px}
+.btn-suspender{background:#d97706}
+.btn-reactivar{background:#16834a}
+.btn-eliminar{background:#c62828}
+</style>
+
+</head>
+<body>
+<header>
+<h1>BUSES VIENTOSUR</h1>
+<p>Administración de conductores</p>
+</header>
+
+<main>
+<section id="acceso">
+<h2>Acceso administrador</h2>
+<input id="claveAdmin" type="password" placeholder="Contraseña administrativa" autocomplete="off">
+<button id="entrar">INGRESAR</button>
+</section>
+
+
+
+<div id="panel">
+<section>
+<h2>🚨 INCIDENCIAS DE CONDUCTORES</h2>
+<p>Alertas de accidentes, fallas mecánicas y otros inconvenientes.</p>
+<div id="listaIncidencias">Consultando incidencias...</div>
+</section>
+
+<section>
+<h2>Ubicación de conductores</h2>
+<p>Toca un conductor para ver dónde viene su bus.</p>
+<div id="mapa-conductores"></div>
+<div id="lista-gps"></div>
+<p id="estado-gps"></p>
+</section>
+
+<section>
+<h2>Registrar conductor</h2>
+<form id="formConductor">
+<input id="nombre" placeholder="Nombre completo" required minlength="3" maxlength="100">
+<input id="usuario" placeholder="Usuario de acceso" required minlength="4" maxlength="40">
+
+<button type="submit">CREAR CONDUCTOR</button>
+</form>
+</section>
+
+<section>
+<h2>Conductores registrados</h2>
+<div id="lista"></div>
+<button id="actualizar">ACTUALIZAR LISTA</button>
+</section>
+
+<button id="salir">CERRAR ADMINISTRACIÓN</button>
+</div>
+
+<p id="mensaje" role="status"></p>
+</main>
+
+<script>
+let clave = "";
+
+async function solicitar(ruta, opciones = {}) {
+  const respuesta = await fetch("/api/admin/conductores/" + ruta, {
+    ...opciones,
+    headers: {
+      "Authorization": "Bearer " + clave,
+      ...(opciones.headers || {})
+    },
+    cache: "no-store"
+  });
+
+  const datos = await respuesta.json();
+
+  if (!respuesta.ok || !datos.ok) {
+    throw new Error(datos.mensaje || "Operación no autorizada");
+  }
+
+  return datos;
+}
+
+function aviso(texto) {
+  document.getElementById("mensaje").textContent = texto;
+}
+
+
+async function cambiarEstadoConductor(conductor, accion) {
+  const pregunta = accion === "eliminar"
+    ? "¿Dar de baja a " + conductor.nombre + "? Perderá acceso, pero se conservarán sus recorridos."
+    : "¿" + accion + " a " + conductor.nombre + "?";
+
+  if (!confirm(pregunta)) return;
+
+  try {
+    const datos = await solicitar(
+      encodeURIComponent(conductor.id) + "/estado",
+      {
+        method: "PATCH",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({accion})
+      }
+    );
+
+    aviso(datos.mensaje);
+    await cargarConductores();
+  } catch (error) {
+    aviso(error.message);
+  }
+}
+
+async function cargarConductores() {
+  const datos = await solicitar("listar");
+  const lista = document.getElementById("lista");
+  lista.replaceChildren();
+
+  for (const conductor of datos.conductores) {
+    const elemento = document.createElement("div");
+    elemento.className = "conductor";
+
+    const info = document.createElement("div");
+    const nombre = document.createElement("strong");
+    nombre.textContent = conductor.nombre;
+
+    const detalle = document.createElement("small");
+    detalle.textContent =
+      conductor.usuario + " · " +
+      (conductor.pendiente_activacion ? "Pendiente de invitación" : conductor.activo ? "Activo" : "Suspendido");
+
+    info.append(nombre, document.createElement("br"), detalle);
+
+    const acciones = document.createElement("div");
+    acciones.className = "acciones";
+
+
+    const opciones = conductor.pendiente_activacion
+      ? [["Invitar por WhatsApp", "invitar", "btn-reactivar"]]
+      : conductor.activo
+        ? [["Suspender", "suspender", "btn-suspender"]]
+        : [["Reactivar", "reactivar", "btn-reactivar"]];
+
+    opciones.push(["Eliminar", "eliminar", "btn-eliminar"]);
+
+
+    for (const [texto, accion, clase] of opciones) {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.textContent = texto;
+      boton.className = clase;
+
+      boton.onclick = async () => {
+        if (accion !== "invitar") {
+          return cambiarEstadoConductor(conductor, accion);
+        }
+
+        boton.disabled = true;
+
+        try {
+          const datos = await solicitar(
+            encodeURIComponent(conductor.id) + "/invitar",
+            { method: "POST" }
+          );
+
+          const mensaje =
+            "Hola " + conductor.nombre +
+            ", Buses VientoSur te invita a configurar tu acceso. " +
+            "Tu usuario es " + conductor.usuario +
+            ". Crea tu contraseña aquí: " + datos.enlace;
+
+          window.open(
+            "https://wa.me/?text=" + encodeURIComponent(mensaje),
+            "_blank"
+          );
+
+          aviso("Invitación generada. Selecciona el contacto en WhatsApp.");
+        } catch (error) {
+          aviso(error.message);
+        } finally {
+          boton.disabled = false;
+        }
+      };
+
+      acciones.appendChild(boton);
+    }
+
+    elemento.append(info, acciones);
+    lista.appendChild(elemento);
+  }
+
+  if (!datos.conductores.length) {
+    lista.textContent = "No hay conductores registrados.";
+  }
+}
+
+document.getElementById("entrar").onclick = async () => {
+  clave = document.getElementById("claveAdmin").value;
+  try {
+    await cargarConductores();
+    document.getElementById("claveAdmin").value = "";
+    document.getElementById("acceso").style.display = "none";
+    document.getElementById("panel").style.display = "block";
+    aviso("");
+  } catch (error) {
+    clave = "";
+    aviso(error.message);
+  }
+};
+
+
+document.getElementById("formConductor").onsubmit = async evento => {
+  evento.preventDefault();
+  const boton = evento.submitter;
+  boton.disabled = true;
+
+  try {
+    const datos = await solicitar("crear", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        nombre: document.getElementById("nombre").value.trim(),
+        usuario: document.getElementById("usuario").value.trim()
+      })
+    });
+
+    document.getElementById("formConductor").reset();
+    await cargarConductores();
+
+    const anterior = document.getElementById("enlaceInvitacion");
+    if (anterior) anterior.remove();
+
+    const enlace = document.createElement("a");
+    enlace.id = "enlaceInvitacion";
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
+    enlace.textContent = "ENVIAR INVITACIÓN POR WHATSAPP";
+    enlace.style.cssText =
+      "display:block;background:#16834a;color:white;" +
+      "padding:13px;border-radius:10px;text-align:center;" +
+      "margin:12px 0;font-weight:bold;text-decoration:none";
+
+    const mensaje =
+      "Hola " + datos.conductor.nombre +
+      ", bienvenido a Buses VientoSur. " +
+      "Tu usuario es " + datos.conductor.usuario +
+      ". Crea tu contraseña aquí: " + datos.enlace;
+
+    enlace.href = "https://wa.me/?text=" +
+      encodeURIComponent(mensaje);
+
+    document.getElementById("formConductor")
+      .insertAdjacentElement("afterend", enlace);
+
+    aviso("Conductor creado. Pulsa el botón verde para enviar WhatsApp.");
+
+  } catch (error) {
+    aviso(error.message);
+  } finally {
+    boton.disabled = false;
+  }
+};
+
+document.getElementById("actualizar").onclick = async () => {
+  try {
+    await cargarConductores();
+    aviso("Lista actualizada.");
+  } catch (error) {
+    aviso(error.message);
+  }
+};
+
+document.getElementById("salir").onclick = () => {
+  clave = "";
+  document.getElementById("panel").style.display = "none";
+  document.getElementById("acceso").style.display = "block";
+  aviso("");
+};
+</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+let mapaConductores = null;
+let marcadoresConductores = new Map();
+let conductorSeleccionado = null;
+let intervaloConductores = null;
+
+function prepararMapaConductores() {
+  if (mapaConductores) {
+    mapaConductores.invalidateSize();
+    return;
+  }
+
+  mapaConductores = L.map("mapa-conductores")
+    .setView([-38.74, -72.59], 9);
+
+  L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+      attribution: "&copy; OpenStreetMap",
+      maxZoom: 19
+    }
+  ).addTo(mapaConductores);
+}
+
+function fechaGPS(valor) {
+  if (!valor) return "Sin señal GPS";
+
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return "Fecha desconocida";
+
+  return fecha.toLocaleString("es-CL", {
+    timeZone: "America/Santiago"
+  });
+}
+
+async function actualizarMapaConductores() {
+  if (!clave || document.getElementById("panel").style.display === "none") {
+    return;
+  }
+
+  try {
+    const datos = await solicitar("ubicaciones");
+    const recorridos = datos.ubicaciones || [];
+    const lista = document.getElementById("lista-gps");
+    const estado = document.getElementById("estado-gps");
+
+    lista.replaceChildren();
+
+    const presentes = new Set();
+
+    for (const recorrido of recorridos) {
+      const id = recorrido.recorrido_id;
+      presentes.add(id);
+
+      const lat = Number(recorrido.latitud);
+      const lng = Number(recorrido.longitud);
+
+      const tieneGPS =
+        recorrido.latitud !== null &&
+        recorrido.longitud !== null &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat >= -90 && lat <= 90 &&
+        lng >= -180 && lng <= 180;
+
+      const textoEstado = !tieneGPS
+        ? "Sin ubicación GPS"
+        : recorrido.gps_reciente
+          ? "GPS reciente"
+          : "Última ubicación registrada (sin señal reciente)";
+
+      if (tieneGPS) {
+        let marcador = marcadoresConductores.get(id);
+
+        if (!marcador) {
+          const opcionesMarcador = recorrido.es_prueba
+            ? {
+                icon: L.divIcon({
+                  className: "",
+                  html: String.fromCharCode(128993),
+                  iconSize: [24, 24],
+                  iconAnchor: [12, 12]
+                })
+              }
+            : {};
+
+          marcador = L.marker([lat, lng], opcionesMarcador)
+            .addTo(mapaConductores);
+          marcadoresConductores.set(id, marcador);
+        } else {
+          marcador.setLatLng([lat, lng]);
+        }
+
+        const contenido = document.createElement("div");
+
+        const titulo = document.createElement("strong");
+        titulo.textContent = recorrido.nombre;
+
+        const detalle = document.createElement("p");
+        detalle.textContent =
+          recorrido.origen + " - " + recorrido.destino +
+          " | Salida: " + recorrido.hora;
+
+        const ultima = document.createElement("p");
+        ultima.textContent =
+          textoEstado + " | " +
+          fechaGPS(recorrido.gps_actualizado_at);
+
+        contenido.append(titulo, detalle, ultima);
+        marcador.bindPopup(contenido);
+
+        marcador.off("click");
+        marcador.on("click", () => {
+          conductorSeleccionado = id;
+        });
+      }
+
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "conductor-gps" +
+        (conductorSeleccionado === id ? " seleccionado" : "");
+
+      boton.textContent =
+        recorrido.nombre + " | " +
+        recorrido.origen + " - " + recorrido.destino +
+        " | " + recorrido.hora + " | " + textoEstado;
+
+      boton.onclick = () => {
+        conductorSeleccionado = id;
+
+        if (tieneGPS) {
+          mapaConductores.setView([lat, lng], 15);
+          marcadoresConductores.get(id).openPopup();
+        } else {
+          estado.textContent =
+            recorrido.nombre + " todavía no ha enviado su ubicación.";
+        }
+
+        actualizarMapaConductores();
+      };
+
+      lista.appendChild(boton);
+    }
+
+    for (const [id, marcador] of marcadoresConductores) {
+      if (!presentes.has(id)) {
+        mapaConductores.removeLayer(marcador);
+        marcadoresConductores.delete(id);
+      }
+    }
+
+    estado.textContent = recorridos.length
+      ? recorridos.length + " recorrido(s) activo(s)."
+      : "No hay conductores realizando recorridos.";
+
+  } catch (error) {
+    document.getElementById("estado-gps").textContent =
+      "No se pudo actualizar el seguimiento: " + error.message;
+  }
+}
+
+document.getElementById("entrar").addEventListener("click", () => {
+  setTimeout(() => {
+    if (document.getElementById("panel").style.display !== "block") return;
+
+    prepararMapaConductores();
+    actualizarMapaConductores();
+
+    if (!intervaloConductores) {
+      intervaloConductores = setInterval(
+        actualizarMapaConductores,
+        15000
+      );
+    }
+  }, 500);
+});
+
+document.getElementById("salir").addEventListener("click", () => {
+  if (intervaloConductores) {
+    clearInterval(intervaloConductores);
+    intervaloConductores = null;
+  }
+  conductorSeleccionado = null;
+});
+</script>
+
+
+<script>
+let consultandoIncidenciasAdmin = false;
+
+async function cargarIncidenciasAdmin() {
+  const panel = document.getElementById("panel");
+
+  if (
+    !clave ||
+    panel.style.display === "none" ||
+    consultandoIncidenciasAdmin
+  ) return;
+
+  consultandoIncidenciasAdmin = true;
+
+  const lista = document.getElementById("listaIncidencias");
+
+  try {
+    const datos = await solicitar("incidencias");
+    lista.replaceChildren();
+
+    const pendientes = (datos.incidencias || [])
+      .filter(i => i.estado !== "resuelta");
+
+    if (!pendientes.length) {
+      lista.textContent = "✅ No hay incidencias pendientes.";
+      return;
+    }
+
+    for (const incidencia of pendientes) {
+      const tarjeta = document.createElement("div");
+
+      tarjeta.style.cssText =
+        "background:#fff1f2;border:2px solid #dc2626;" +
+        "border-radius:12px;padding:15px;margin:12px 0;" +
+        "color:#7f1d1d;";
+
+      const titulo = document.createElement("h3");
+      titulo.textContent = "🚨 " + incidencia.conductor;
+
+      const motivo = document.createElement("p");
+
+      const nombres = {
+        falla_mecanica: "FALLA MECÁNICA / BUS EN PANA",
+        accidente: "ACCIDENTE",
+        otra: "OTRA INCIDENCIA"
+      };
+
+      motivo.textContent =
+        "Motivo: " + (nombres[incidencia.motivo] || incidencia.motivo);
+
+      const recorrido = document.createElement("p");
+      const r = incidencia.recorrido;
+
+      recorrido.textContent = r
+        ? "Recorrido: " + r.origen + " → " + r.destino +
+          " | Salida: " + r.hora + " | Fecha: " + r.fecha
+        : "Recorrido no disponible";
+
+      const fecha = document.createElement("p");
+
+      fecha.textContent =
+        "Reportado: " +
+        new Date(incidencia.creado_at).toLocaleString("es-CL", {
+          timeZone: "America/Santiago"
+        });
+
+      tarjeta.append(titulo, motivo, recorrido, fecha);
+
+      if (r && r.latitud != null && r.longitud != null) {
+        const enlace = document.createElement("a");
+
+        enlace.href =
+          "https://www.google.com/maps?q=" +
+          encodeURIComponent(r.latitud + "," + r.longitud);
+
+        enlace.target = "_blank";
+        enlace.rel = "noopener noreferrer";
+        enlace.textContent = "📍 VER ÚLTIMA UBICACIÓN GPS";
+
+        tarjeta.appendChild(enlace);
+      }
+
+      lista.appendChild(tarjeta);
+    }
+
+  } catch (error) {
+    lista.textContent =
+      "No se pudieron actualizar las incidencias: " + error.message;
+  } finally {
+    consultandoIncidenciasAdmin = false;
+  }
+}
+
+setInterval(cargarIncidenciasAdmin, 10000);
+
+document.getElementById("entrar")
+  .addEventListener("click", () => {
+    setTimeout(cargarIncidenciasAdmin, 600);
+  });
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) cargarIncidenciasAdmin();
+});
+</script>
+
+</body>
+</html>

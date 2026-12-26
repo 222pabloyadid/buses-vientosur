@@ -1,0 +1,391 @@
+const express = require("express");
+const { createClient } = require("@supabase/supabase-js");
+
+module.exports = function (app, supabase) {
+  const router = express.Router();
+  router.use(express.json({ limit: "1mb" }));
+
+  function clienteAuth() {
+    return createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_KEY,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false
+        }
+      }
+    );
+  }
+
+  function normalizarTelefonoChile(valor) {
+    const digitos = String(valor || '').replace(/\D/g, '');
+    let numero = digitos;
+    if (numero.startsWith('56')) numero = numero.slice(2);
+    if (numero.startsWith('9') && numero.length === 9) return '+56' + numero;
+    return null;
+  }
+
+  function errorServidor(res, error) {
+    console.error("CLASIFICADOS:", error.message);
+    return res.status(500).json({
+      ok: false,
+      mensaje: "No se pudo procesar la solicitud."
+    });
+  }
+
+  router.post("/registro", async (req, res) => {
+    try {
+      const { nombre, telefono, correo, password } = req.body || {};
+      const telefonoChile = normalizarTelefonoChile(telefono);
+
+      if (
+        typeof nombre !== "string" ||
+        nombre.trim().length < 3 ||
+        nombre.trim().length > 100 ||
+        typeof telefono !== "string" ||
+        !telefonoChile ||
+        typeof correo !== "string" ||
+        correo.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim()) ||
+        typeof password !== "string" ||
+        password.length < 10 ||
+        password.length > 128
+      ) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: "Revisa tus datos. La contraseña debe tener al menos 10 caracteres."
+        });
+      }
+
+      const auth = clienteAuth();
+
+      const { data, error } = await auth.auth.signUp({
+        email: correo.trim().toLowerCase(),
+        password,
+        options: {
+          emailRedirectTo: "https://busesvientosur.cl/clasificados/vendedor/",
+          data: {
+            nombre: nombre.trim(),
+            telefono: telefonoChile,
+            tipo_cuenta: "vendedor_clasificados"
+          }
+        }
+      });
+
+      if (error) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: "No se pudo crear la cuenta. Revisa el correo o intenta iniciar sesión."
+        });
+      }
+
+      if (data.session && data.user) {
+        const { error: perfilError } = await auth
+          .from("clasificados_vendedores")
+          .upsert({
+            id: data.user.id,
+            nombre: nombre.trim(),
+            telefono: telefono.trim()
+          }, { onConflict: "id" });
+
+        if (perfilError) return errorServidor(res, perfilError);
+      }
+
+      return res.status(201).json({
+        ok: true,
+        mensaje: data.session
+          ? "Tu cuenta de vendedor fue creada."
+          : "Te enviamos un correo para confirmar tu cuenta. Después podrás iniciar sesión."
+      });
+    } catch (error) {
+      return errorServidor(res, error);
+    }
+  });
+
+  router.post("/login", async (req, res) => {
+    try {
+      const { correo, password } = req.body || {};
+
+      if (
+        typeof correo !== "string" ||
+        correo.length > 254 ||
+        typeof password !== "string" ||
+        password.length < 1 ||
+        password.length > 128
+      ) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: "Datos de acceso inválidos."
+        });
+      }
+
+      const auth = clienteAuth();
+
+      const { data, error } = await auth.auth.signInWithPassword({
+        email: correo.trim().toLowerCase(),
+        password
+      });
+
+      if (error || !data.session || !data.user) {
+        return res.status(401).json({
+          ok: false,
+          mensaje: "Revisa tu correo, contraseña y confirmación de cuenta."
+        });
+      }
+
+      const { data: perfil, error: perfilError } = await auth
+        .from("clasificados_vendedores")
+        .select("id,nombre,telefono,comuna")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (perfilError) return errorServidor(res, perfilError);
+
+      let vendedor = perfil;
+
+    if (!vendedor) {
+      const metadata = data.user.user_metadata || {};
+      const nombre = String(metadata.nombre || "").trim() || "Vendedor";
+      const telefono = normalizarTelefonoChile(metadata.telefono);
+
+      const { data: nuevoPerfil, error: crearError } = await auth
+        .from("clasificados_vendedores")
+        .insert({ id: data.user.id, nombre, telefono })
+        .select("id,nombre,telefono,comuna")
+        .single();
+
+      if (crearError) return errorServidor(res, crearError);
+      vendedor = nuevoPerfil;
+    }
+
+    return res.json({
+      ok: true,
+      token: data.session.access_token,
+      vendedor
+    });
+    } catch (error) {
+      return errorServidor(res, error);
+    }
+  });
+
+  async function autenticarVendedor(req, res) {
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  if (!token) {
+    res.status(401).json({ ok: false, mensaje: "Inicia sesión nuevamente." });
+    return null;
+  }
+
+  const auth = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_KEY,
+    {
+      global: { headers: { Authorization: "Bearer " + token } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    }
+  );
+
+  const { data, error } = await auth.auth.getUser(token);
+  if (error || !data.user) {
+    res.status(401).json({ ok: false, mensaje: "Sesión inválida o vencida." });
+    return null;
+  }
+
+  return { auth, user: data.user };
+}
+
+router.get("/mis-publicaciones", async (req, res) => {
+  try {
+    const sesion = await autenticarVendedor(req, res);
+    if (!sesion) return;
+
+    const { data, error } = await sesion.auth
+      .from("clasificados_publicaciones")
+      .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at")
+      .eq("vendedor_id", sesion.user.id)
+      .order("created_at", { ascending: false });
+
+    if (error) return errorServidor(res, error);
+    res.json({ ok: true, publicaciones: data });
+  } catch (error) {
+    return errorServidor(res, error);
+  }
+});
+
+router.post("/publicaciones", async (req, res) => {
+  try {
+    const sesion = await autenticarVendedor(req, res);
+    if (!sesion) return;
+
+    const { titulo, descripcion, precio, comuna, categoria_id } = req.body || {};
+    const valor = Number(precio);
+
+    if (
+      typeof titulo !== "string" || titulo.trim().length < 5 || titulo.trim().length > 120 ||
+      typeof descripcion !== "string" || descripcion.trim().length < 10 || descripcion.trim().length > 5000 ||
+      !Number.isFinite(valor) || valor < 0 ||
+      typeof comuna !== "string" || comuna.trim().length < 2 || comuna.trim().length > 100
+    ) {
+      return res.status(400).json({ ok: false, mensaje: "Revisa el título, descripción, precio y comuna." });
+    }
+
+    const nuevo = {
+      vendedor_id: sesion.user.id,
+      titulo: titulo.trim(),
+      descripcion: descripcion.trim(),
+      precio: valor,
+      comuna: comuna.trim(),
+      categoria_id: categoria_id || null,
+      estado: "publicado",
+      destacada: false
+    };
+
+    const { data, error } = await sesion.auth
+      .from("clasificados_publicaciones")
+      .insert(nuevo)
+      .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at")
+      .single();
+
+    if (error) return errorServidor(res, error);
+    res.status(201).json({ ok: true, publicacion: data });
+  } catch (error) {
+    return errorServidor(res, error);
+  }
+});
+
+router.patch("/publicaciones/:id", async (req, res) => {
+  try {
+    const sesion = await autenticarVendedor(req, res);
+    if (!sesion) return;
+
+    const permitidos = ["titulo", "descripcion", "precio", "comuna", "categoria_id"];
+    const cambios = {};
+    for (const campo of permitidos) {
+      if (req.body && Object.prototype.hasOwnProperty.call(req.body, campo)) {
+        cambios[campo] = req.body[campo];
+      }
+    }
+
+    if (!Object.keys(cambios).length) {
+      return res.status(400).json({ ok: false, mensaje: "No hay cambios para guardar." });
+    }
+    if (cambios.titulo !== undefined &&
+        (typeof cambios.titulo !== "string" || cambios.titulo.trim().length < 5 || cambios.titulo.trim().length > 120)) {
+      return res.status(400).json({ ok: false, mensaje: "Título inválido." });
+    }
+    if (cambios.descripcion !== undefined &&
+        (typeof cambios.descripcion !== "string" || cambios.descripcion.trim().length < 10 || cambios.descripcion.trim().length > 5000)) {
+      return res.status(400).json({ ok: false, mensaje: "Descripción inválida." });
+    }
+    if (cambios.precio !== undefined &&
+        (!Number.isFinite(Number(cambios.precio)) || Number(cambios.precio) < 0)) {
+      return res.status(400).json({ ok: false, mensaje: "Precio inválido." });
+    }
+    if (cambios.comuna !== undefined &&
+        (typeof cambios.comuna !== "string" || cambios.comuna.trim().length < 2 || cambios.comuna.trim().length > 100)) {
+      return res.status(400).json({ ok: false, mensaje: "Comuna inválida." });
+    }
+
+    if (cambios.titulo) cambios.titulo = cambios.titulo.trim();
+    if (cambios.descripcion) cambios.descripcion = cambios.descripcion.trim();
+    if (cambios.comuna) cambios.comuna = cambios.comuna.trim();
+    if (cambios.precio !== undefined) cambios.precio = Number(cambios.precio);
+
+    const { data, error } = await sesion.auth
+      .from("clasificados_publicaciones")
+      .update(cambios)
+      .eq("id", req.params.id)
+      .eq("vendedor_id", sesion.user.id)
+      .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at")
+      .maybeSingle();
+
+    if (error) return errorServidor(res, error);
+    if (!data) return res.status(404).json({ ok: false, mensaje: "Aviso no encontrado." });
+    res.json({ ok: true, publicacion: data });
+  } catch (error) {
+    return errorServidor(res, error);
+  }
+});
+
+router.delete("/publicaciones/:id", async (req, res) => {
+  try {
+    const sesion = await autenticarVendedor(req, res);
+    if (!sesion) return;
+
+    const { data, error } = await sesion.auth
+      .from("clasificados_publicaciones")
+      .delete()
+      .eq("id", req.params.id)
+      .eq("vendedor_id", sesion.user.id)
+      .select("id")
+      .maybeSingle();
+
+    if (error) return errorServidor(res, error);
+    if (!data) return res.status(404).json({ ok: false, mensaje: "Aviso no encontrado." });
+    res.json({ ok: true, mensaje: "Publicación eliminada." });
+  } catch (error) {
+    return errorServidor(res, error);
+  }
+});
+
+  router.get("/categorias", async (req, res) => {
+    try {
+      const { data, error } = await supabase
+        .from("clasificados_categorias")
+        .select("id,nombre,slug,icono")
+        .eq("activa", true)
+        .order("orden");
+
+      if (error) return errorServidor(res, error);
+      res.json({ ok: true, categorias: data });
+    } catch (error) {
+      return errorServidor(res, error);
+    }
+  });
+
+  router.get("/publicaciones", async (req, res) => {
+    try {
+      const busqueda = String(req.query.buscar || "").trim().slice(0, 100);
+      const categoria = String(req.query.categoria || "").trim();
+      const limite = Math.min(Math.max(Number(req.query.limite) || 24, 1), 50);
+
+      let consulta = supabase
+        .from("clasificados_publicaciones")
+        .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,created_at,categoria_id")
+        .eq("estado", "publicado")
+        .order("destacada", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(limite);
+
+      if (busqueda) consulta = consulta.ilike("titulo", "%" + busqueda + "%");
+      if (categoria) consulta = consulta.eq("categoria_id", categoria);
+
+      const { data, error } = await consulta;
+      if (error) return errorServidor(res, error);
+
+      res.json({ ok: true, publicaciones: data });
+    } catch (error) {
+      return errorServidor(res, error);
+    }
+  });
+
+  router.get("/publicidad", async (req, res) => {
+    try {
+      const ahora = new Date().toISOString();
+      const { data, error } = await supabase
+        .from("clasificados_publicidad")
+        .select("id,nombre,imagen_url,enlace,ubicacion")
+        .eq("activa", true)
+        .lte("inicio", ahora)
+        .gte("termino", ahora);
+
+      if (error) return errorServidor(res, error);
+      res.json({ ok: true, publicidad: data });
+    } catch (error) {
+      return errorServidor(res, error);
+    }
+  });
+
+  app.use("/api/clasificados", router);
+};

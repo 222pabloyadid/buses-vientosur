@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09264a">
+<title>Panel del vendedor | Clasificados</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#17243a;font-family:Arial,sans-serif}
+header{background:#09264a;color:white;padding:20px}
+.cabecera{max-width:1100px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:21px;font-weight:bold}.logo span{color:#ffd43b}
+main{max-width:1100px;margin:25px auto;padding:0 16px}
+h1{font-size:27px;margin:10px 0}
+p{color:#64748b;line-height:1.5}
+button{border:0;border-radius:9px;padding:12px 17px;background:#09264a;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.salir{background:#fff;color:#09264a}
+.nuevo{background:#ffd43b;color:#09264a}
+.tarjeta{background:white;border:1px solid #dce4ed;border-radius:14px;padding:20px;margin:18px 0}
+label{display:block;font-size:13px;font-weight:bold;margin:14px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ccd6e2;border-radius:8px;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+.formulario{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.completo{grid-column:1/-1}
+.aviso{border:1px solid #e0e6ed;border-radius:12px;padding:15px;margin:12px 0}
+.aviso h3{margin:0 0 8px}
+.estado{font-size:12px;font-weight:bold;color:#315b86}
+.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.eliminar{background:#a82d2d}
+.mensaje{margin-top:12px;font-size:14px}
+.oculto{display:none}
+@media(max-width:600px){.formulario{grid-template-columns:1fr}.completo{grid-column:auto}.cabecera{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header>
+<div class="cabecera">
+<div class="logo">CLASIFICADOS <span>★</span></div>
+<button class="salir" id="salir">Cerrar sesión</button>
+</div>
+</header>
+<main>
+<h1>Mi panel de vendedor</h1>
+<p>Administra tus avisos y publica productos para todo el sur de Chile.</p>
+
+<section class="tarjeta">
+<h2 id="tituloFormulario">Publicar un aviso</h2>
+<form id="formulario">
+<div class="formulario">
+<div class="completo">
+<label for="titulo">Título del aviso</label>
+<input id="titulo" maxlength="120" minlength="5" required placeholder="Ej: Vendo camioneta Nissan">
+</div>
+<div>
+<label for="categoria">Categoría</label>
+<select id="categoria" required><option value="">Cargando categorías...</option></select>
+</div>
+<div>
+<label for="precio">Precio en pesos chilenos</label>
+<input id="precio" type="number" min="0" step="1" required placeholder="Ej: 2500000">
+</div>
+<div>
+<label for="comuna">Comuna</label>
+<input id="comuna" maxlength="100" required placeholder="Ej: Villarrica">
+</div>
+<div class="completo">
+<label for="descripcion">Descripción</label>
+<textarea id="descripcion" minlength="10" maxlength="5000" required placeholder="Describe tu producto o servicio..."></textarea>
+</div>
+</div>
+<div class="acciones">
+<button class="nuevo" id="guardar" type="submit">Publicar aviso</button>
+<button type="button" id="cancelar" class="oculto">Cancelar edición</button>
+</div>
+<div class="mensaje" id="mensaje" role="status"></div>
+</form>
+</section>
+
+<section class="tarjeta">
+<h2>Mis publicaciones</h2>
+<div id="publicaciones">Cargando tus avisos...</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const token=sessionStorage.getItem("clasificados_token");
+let editando=null;
+let publicaciones=[];
+
+if(!token) location.replace("/clasificados/vendedor/");
+
+async function api(ruta,opciones={}){
+ const respuesta=await fetch("/api/clasificados"+ruta,{
+  ...opciones,
+  headers:{
+   "Content-Type":"application/json",
+   "Authorization":"Bearer "+token,
+   ...(opciones.headers||{})
+  }
+ });
+ const datos=await respuesta.json();
+ if(!respuesta.ok||!datos.ok) throw Error(datos.mensaje||"No se pudo completar la operación.");
+ return datos;
+}
+
+function limpiarFormulario(){
+ $("formulario").reset();
+ editando=null;
+ $("tituloFormulario").textContent="Publicar un aviso";
+ $("guardar").textContent="Publicar aviso";
+ $("cancelar").classList.add("oculto");
+}
+
+async function cargarCategorias(){
+ const r=await api("/categorias");
+ $("categoria").innerHTML='<option value="">Selecciona una categoría</option>';
+ r.categorias.forEach(c=>{
+  const op=document.createElement("option");
+  op.value=c.id;
+  op.textContent=c.nombre;
+  $("categoria").appendChild(op);
+ });
+}
+
+function escapar(t){
+ return String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function mostrarPublicaciones(){
+ const contenedor=$("publicaciones");
+ if(!publicaciones.length){
+  contenedor.textContent="Todavía no tienes avisos publicados.";
+  return;
+ }
+ contenedor.innerHTML="";
+ publicaciones.forEach(p=>{
+  const tarjeta=document.createElement("article");
+  tarjeta.className="aviso";
+  tarjeta.innerHTML=`
+   <h3>${escapar(p.titulo)}</h3>
+   <p>${escapar(p.descripcion)}</p>
+   <strong>$${Number(p.precio).toLocaleString("es-CL")}</strong>
+   <p>${escapar(p.comuna)}</p>
+   <span class="estado">Estado: ${escapar(p.estado)}</span>
+   <div class="acciones">
+    <button type="button" data-editar="${escapar(p.id)}">Editar</button>
+    <button type="button" class="eliminar" data-eliminar="${escapar(p.id)}">Eliminar</button>
+   </div>`;
+  contenedor.appendChild(tarjeta);
+ });
+}
+
+async function cargarPublicaciones(){
+ const r=await api("/mis-publicaciones");
+ publicaciones=r.publicaciones||[];
+ mostrarPublicaciones();
+}
+
+$("formulario").onsubmit=async e=>{
+ e.preventDefault();
+ $("guardar").disabled=true;
+ $("mensaje").textContent="Guardando aviso...";
+ const datos={
+  titulo:$("titulo").value.trim(),
+  descripcion:$("descripcion").value.trim(),
+  precio:Number($("precio").value),
+  comuna:$("comuna").value.trim(),
+  categoria_id:$("categoria").value
+ };
+ try{
+  if(editando){
+   await api("/publicaciones/"+encodeURIComponent(editando),{
+    method:"PATCH",body:JSON.stringify(datos)
+   });
+   $("mensaje").textContent="Aviso actualizado.";
+  }else{
+   await api("/publicaciones",{
+    method:"POST",body:JSON.stringify(datos)
+   });
+   $("mensaje").textContent="¡Aviso publicado!";
+  }
+  limpiarFormulario();
+  await cargarPublicaciones();
+ }catch(err){$("mensaje").textContent=err.message}
+ finally{$("guardar").disabled=false}
+};
+
+$("publicaciones").onclick=async e=>{
+ const editar=e.target.closest("[data-editar]");
+ const eliminar=e.target.closest("[data-eliminar]");
+ if(editar){
+  const p=publicaciones.find(x=>String(x.id)===editar.dataset.editar);
+  if(!p)return;
+  editando=p.id;
+  $("titulo").value=p.titulo;
+  $("descripcion").value=p.descripcion;
+  $("precio").value=p.precio;
+  $("comuna").value=p.comuna;
+  $("categoria").value=p.categoria_id||"";
+  $("tituloFormulario").textContent="Editar aviso";
+  $("guardar").textContent="Guardar cambios";
+  $("cancelar").classList.remove("oculto");
+  window.scrollTo({top:0,behavior:"smooth"});
+ }
+ if(eliminar){
+  const p=publicaciones.find(x=>String(x.id)===eliminar.dataset.eliminar);
+  if(!p||!confirm("¿Eliminar este aviso definitivamente?"))return;
+  try{
+   await api("/publicaciones/"+encodeURIComponent(p.id),{method:"DELETE"});
+   await cargarPublicaciones();
+  }catch(err){alert(err.message)}
+ }
+};
+
+$("cancelar").onclick=limpiarFormulario;
+$("salir").onclick=()=>{
+ sessionStorage.removeItem("clasificados_token");
+ location.replace("/clasificados/vendedor/");
+};
+
+(async()=>{
+ try{
+  await cargarCategorias();
+  await cargarPublicaciones();
+ }catch(err){
+  $("publicaciones").textContent=err.message;
+  if(err.message.toLowerCase().includes("sesión")) {
+   sessionStorage.removeItem("clasificados_token");
+   location.replace("/clasificados/vendedor/");
+  }
+ }
+})();
+</script>
+</body>
+</html>
