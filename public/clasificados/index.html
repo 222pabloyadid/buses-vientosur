@@ -24,6 +24,7 @@
 <h2 class="titulo">Últimos avisos publicados</h2><div class="rejilla" id="listaAvisos"><div class="cargando">Cargando publicaciones...</div></div>
 <div class="publicidad" id="bannerInferior">Tu negocio puede aparecer aquí · Espacio publicitario</div>
 </main><footer class="pie">Clasificados VientoSur · Compra y vende en un solo lugar</footer>
+<script src="/clasificados/js/ubicaciones.js"></script>
 <script>
 const API="/api/clasificados";
 let categoriaActiva="";
@@ -45,5 +46,5 @@ document.getElementById("formBuscar").addEventListener("submit",e=>{e.preventDef
  cargarCategorias();cargarAvisos();cargarPublicidad();
 })();
 </script>
-<script src="/clasificados/js/ubicaciones.js"></script>\n</body>
+</body>
 </html>
