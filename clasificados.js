@@ -202,9 +202,9 @@ router.post("/planes/preferencia", async (req, res) => {
     if (!sesion) return;
 
     const precios = {
-      plata: 10500,
-      oro: 17500,
-      platino: 24500
+      plata: 7990,
+      oro: 12990,
+      platino: 19990
     };
 
     const plan = String(req.body?.plan || "").toLowerCase();

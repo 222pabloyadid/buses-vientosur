@@ -1009,9 +1009,9 @@ app.post("/webhook", async (req, res) => {
       // Pagos de planes de Clasificados VientoSur.
       if (datos.tipo_pago === "clasificados") {
         const preciosPlanes = {
-          plata: 10500,
-          oro: 17500,
-          platino: 24500
+          plata: 7990,
+          oro: 12990,
+          platino: 19990
         };
 
         const montoEsperado = preciosPlanes[datos.plan];
@@ -1044,8 +1044,31 @@ app.post("/webhook", async (req, res) => {
           return res.sendStatus(200);
         }
 
+        const duracionPlanes = {
+          plata: 7,
+          oro: 14,
+          platino: 28
+        };
+
+        const dias = duracionPlanes[datos.plan];
+        if (!dias) return res.sendStatus(200);
+
+        const { data: pagoExistente, error: errorPagoExistente } = await supabase
+          .from("clasificados_promociones")
+          .select("id")
+          .eq("pago_id", String(paymentId))
+          .maybeSingle();
+
+        if (errorPagoExistente) {
+          console.error("ERROR REVISANDO PAGO EXISTENTE:", errorPagoExistente);
+          return res.sendStatus(500);
+        }
+
+        if (pagoExistente) return res.sendStatus(200);
+
         const inicio = new Date();
-        const fin = new Date(inicio.getTime() + 30 * 24 * 60 * 60 * 1000);
+        const fin = new Date(inicio.getTime() + dias * 24 * 60 * 60 * 1000);
+        const proximaSubida = new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
 
         const { error: errorPromocion } = await supabase
           .from("clasificados_promociones")
@@ -1057,7 +1080,9 @@ app.post("/webhook", async (req, res) => {
             pago_id: String(paymentId),
             estado: "activa",
             fecha_inicio: inicio.toISOString(),
-            fecha_fin: fin.toISOString()
+            fecha_fin: fin.toISOString(),
+            proxima_subida_at: proximaSubida.toISOString(),
+            subidas_restantes: dias - 1
           }, { onConflict: "pago_id", ignoreDuplicates: true });
 
         if (errorPromocion) {
@@ -1067,7 +1092,7 @@ app.post("/webhook", async (req, res) => {
 
         const { error: errorDestacada } = await supabase
           .from("clasificados_publicaciones")
-          .update({ destacada: true })
+          .update({ destacada: true, subida_at: inicio.toISOString() })
           .eq("id", datos.publicacion_id)
           .eq("vendedor_id", datos.vendedor_id);
 
