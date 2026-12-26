@@ -454,6 +454,58 @@ router.delete("/publicaciones/:id", async (req, res) => {
     }
   });
 
+  router.get("/publicaciones/:id", async (req, res) => {
+    try {
+      const { data, error } = await supabase
+        .from("clasificados_publicaciones")
+        .select("id,vendedor_id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,created_at,categoria_id")
+        .eq("id", req.params.id)
+        .eq("estado", "publicado")
+        .maybeSingle();
+
+      if (error) return errorServidor(res, error);
+
+      if (!data) {
+        return res.status(404).json({
+          ok: false,
+          mensaje: "Publicación no encontrada."
+        });
+      }
+
+      const { data: vendedor, error: vendedorError } = await supabase
+        .from("clasificados_vendedores")
+        .select("nombre,telefono")
+        .eq("id", data.vendedor_id)
+        .maybeSingle();
+
+      if (vendedorError) return errorServidor(res, vendedorError);
+
+      const { data: fotos, error: fotosError } = await supabase
+        .from("clasificados_fotos")
+        .select("id,foto_url,orden")
+        .eq("publicacion_id", data.id)
+        .order("orden", { ascending: true });
+
+      if (fotosError) return errorServidor(res, fotosError);
+
+      const { vendedor_id, ...publicacion } = data;
+
+      res.json({
+        ok: true,
+        publicacion: {
+          ...publicacion,
+          fotos: fotos || [],
+          vendedor: vendedor ? {
+            nombre: vendedor.nombre,
+            telefono: vendedor.telefono
+          } : null
+        }
+      });
+    } catch (error) {
+      return errorServidor(res, error);
+    }
+  });
+
   router.get("/publicidad", async (req, res) => {
     try {
       const ahora = new Date().toISOString();

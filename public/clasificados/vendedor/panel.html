@@ -31,6 +31,11 @@ textarea{min-height:110px;resize:vertical}
 .eliminar{background:#a82d2d}
 .mensaje{margin-top:12px;font-size:14px}
 .oculto{display:none}
+.vista-fotos{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.foto-seleccionada{position:relative;width:125px;height:110px;border-radius:10px;overflow:hidden;border:1px solid #dce4ed}
+.foto-seleccionada img{width:100%;height:100%;object-fit:cover}
+.quitar-foto{position:absolute;top:5px;right:5px;width:29px;height:29px;padding:0;border-radius:50%;background:#b42323;color:white;font-size:22px;line-height:29px}
+
 @media(max-width:600px){.formulario{grid-template-columns:1fr}.completo{grid-column:auto}.cabecera{align-items:flex-start}}
 </style>
 </head>
@@ -73,6 +78,7 @@ textarea{min-height:110px;resize:vertical}
 <div class="completo">
 <label for="fotos">Fotografías del aviso (máximo 5)</label>
 <input id="fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+<div id="vistaFotos" class="vista-fotos"></div>
 <p>JPG, PNG o WebP. Máximo 5 MB por fotografía.</p>
 </div>
 <div class="acciones">
@@ -94,6 +100,50 @@ const $=id=>document.getElementById(id);
 const token=sessionStorage.getItem("clasificados_token");
 let editando=null;
 let publicaciones=[];
+
+let fotosSeleccionadas=[];
+
+function mostrarFotosSeleccionadas(){
+ const caja=$("vistaFotos");
+ caja.innerHTML="";
+ fotosSeleccionadas.forEach((archivo,indice)=>{
+  const tarjeta=document.createElement("div");
+  tarjeta.className="foto-seleccionada";
+  const imagen=document.createElement("img");
+  imagen.src=URL.createObjectURL(archivo);
+  imagen.alt=archivo.name;
+  const quitar=document.createElement("button");
+  quitar.type="button";
+  quitar.className="quitar-foto";
+  quitar.textContent="×";
+  quitar.title="Eliminar fotografía";
+  quitar.onclick=()=>{
+   fotosSeleccionadas.splice(indice,1);
+   const transferencia=new DataTransfer();
+   fotosSeleccionadas.forEach(f=>transferencia.items.add(f));
+   $("fotos").files=transferencia.files;
+   mostrarFotosSeleccionadas();
+  };
+  tarjeta.append(imagen,quitar);
+  caja.appendChild(tarjeta);
+ });
+}
+
+$("fotos").addEventListener("change",()=>{
+ const nuevas=Array.from($("fotos").files||[]);
+ if(fotosSeleccionadas.length+nuevas.length>5){
+  $("mensaje").textContent="Puedes seleccionar como máximo 5 fotografías.";
+  $("fotos").value="";
+  return;
+ }
+ fotosSeleccionadas.push(...nuevas);
+ const transferencia=new DataTransfer();
+ fotosSeleccionadas.forEach(f=>transferencia.items.add(f));
+ $("fotos").files=transferencia.files;
+ $("mensaje").textContent="";
+ mostrarFotosSeleccionadas();
+});
+
 
 let clienteSupabaseFotos=null;
 
@@ -172,6 +222,8 @@ async function subirFotosPublicacion(publicacionId, archivos){
 }
 
 function limpiarFormulario(){
+ fotosSeleccionadas=[];
+ $("vistaFotos").innerHTML="";
  $("formulario").reset();
  editando=null;
  $("tituloFormulario").textContent="Publicar un aviso";
@@ -228,7 +280,7 @@ $("formulario").onsubmit=async e=>{
  e.preventDefault();
  $("guardar").disabled=true;
  $("mensaje").textContent="Guardando aviso...";
- const archivos=Array.from($("fotos").files||[]);
+ const archivos=[...fotosSeleccionadas];
  const datos={
   titulo:$("titulo").value.trim(),
   descripcion:$("descripcion").value.trim(),
