@@ -199,13 +199,14 @@ async function cargarPublicidad(){
 
    indices[ubicacion]=(indices[ubicacion]+1)%lista.length;
 
-   const etiqueta=document.createElement("span");
-   etiqueta.className="etiqueta-anuncio";
-   etiqueta.textContent="ANUNCIO";
-   caja.appendChild(etiqueta);
   }else{
    contenido.textContent="Tu negocio puede aparecer aquí";
   }
+
+  const etiqueta=document.createElement("span");
+  etiqueta.className="etiqueta-anuncio";
+  etiqueta.textContent="ANUNCIO";
+  caja.appendChild(etiqueta);
 
   const boton=document.createElement("button");
   boton.type="button";
