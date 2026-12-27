@@ -141,6 +141,10 @@ textarea{min-height:110px;resize:vertical}
 <section class="tarjeta">
 <h2>Mis publicaciones</h2>
 <div id="publicaciones">Cargando tus avisos...</div>
+
+  <input id="videoGaleria" type="file" accept="video/mp4,.mp4" hidden>
+  <input id="videoCamara" type="file" accept="video/mp4,.mp4" capture="environment" hidden>
+
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -355,10 +359,94 @@ function mostrarPublicaciones(){
     <button type="button" class="btn-promocionar" data-promocionar="${escapar(p.id)}">📣 PROMOCIONAR AVISO</button>
     <button type="button" data-editar="${escapar(p.id)}">Editar</button>
     <button type="button" class="eliminar" data-eliminar="${escapar(p.id)}">Eliminar</button>
-   </div>`;
+   </div>
+
+    <div class="acciones">
+      ${p.video_estado === "publicado"
+        ? '<span>🎬 Video publicado</span>'
+        : p.video_estado === "pagado"
+          ? '<button type="button" data-video-galeria="' + escapar(p.id) + '">📁 Elegir video</button><button type="button" data-video-camara="' + escapar(p.id) + '">📷 Grabar video</button>'
+          : p.video_estado === "pendiente"
+            ? '<span>Pago pendiente de confirmación</span>'
+            : '<button type="button" data-video-pagar="' + escapar(p.id) + '">🎬 Agregar video · $3.990</button>'}
+    </div>
+`;
   contenedor.appendChild(tarjeta);
  });
 }
+
+
+let publicacionVideoSeleccionada = null;
+
+async function pagarVideo(publicacionId) {
+ const r = await api("/videos/preferencia",{
+  method:"POST",
+  body:JSON.stringify({publicacion_id:publicacionId})
+ });
+ if(!r.init_point) throw Error("No se recibió el enlace de pago.");
+ location.href=r.init_point;
+}
+
+async function subirVideoSeleccionado(archivo) {
+ if(!archivo) return;
+ if(archivo.type !== "video/mp4" && !archivo.name.toLowerCase().endsWith(".mp4"))
+  throw Error("El video debe estar en formato MP4.");
+ if(archivo.size > 5*1024*1024)
+  throw Error("El video no puede superar los 5 MB.");
+
+ const duracion = await new Promise((resolve,reject)=>{
+  const video = document.createElement("video");
+  video.preload = "metadata";
+  video.onloadedmetadata = ()=>{
+   URL.revokeObjectURL(video.src);
+   resolve(video.duration);
+  };
+  video.onerror = ()=>reject(Error("No se pudo leer el video."));
+  video.src = URL.createObjectURL(archivo);
+ });
+
+ if(!Number.isFinite(duracion) || duracion <= 0 || duracion > 15)
+  throw Error("El video debe durar como máximo 15 segundos.");
+
+ $("mensaje").textContent = "Preparando subida del video...";
+ const firma = await api("/videos/firma-subida",{
+  method:"POST",
+  body:JSON.stringify({publicacion_id:publicacionVideoSeleccionada})
+ });
+
+ if(!clienteSupabaseFotos) await conectarSupabaseFotos();
+ const {error} = await clienteSupabaseFotos.storage
+  .from("clasificados-videos")
+  .uploadToSignedUrl(firma.path,firma.token,archivo,{
+   contentType:"video/mp4",
+   upsert:false
+  });
+ if(error) throw error;
+
+ $("mensaje").textContent = "Confirmando video...";
+ await api("/videos/confirmar",{
+  method:"POST",
+  body:JSON.stringify({
+   publicacion_id:publicacionVideoSeleccionada,
+   path:firma.path,
+   duracion_segundos:duracion
+  })
+ });
+ $("mensaje").textContent = "¡Video publicado correctamente!";
+ await cargarPublicaciones();
+}
+
+$("videoGaleria").addEventListener("change",async e=>{
+ try { await subirVideoSeleccionado(e.target.files[0]); }
+ catch(error) { $("mensaje").textContent=error.message; }
+ finally { e.target.value=""; }
+});
+
+$("videoCamara").addEventListener("change",async e=>{
+ try { await subirVideoSeleccionado(e.target.files[0]); }
+ catch(error) { $("mensaje").textContent=error.message; }
+ finally { e.target.value=""; }
+});
 
 async function cargarPublicaciones(){
  const r=await api("/mis-publicaciones");
@@ -447,6 +535,20 @@ $("publicaciones").onclick=async e=>{
 };
 
 $("publicaciones").onclick=async e=>{
+ const pagar=e.target.closest("[data-video-pagar]");
+ const galeriaVideo=e.target.closest("[data-video-galeria]");
+ const camaraVideo=e.target.closest("[data-video-camara]");
+ if(pagar) {
+  try { await pagarVideo(pagar.dataset.videoPagar); }
+  catch(error) { $("mensaje").textContent=error.message; }
+  return;
+ }
+ if(galeriaVideo || camaraVideo) {
+  publicacionVideoSeleccionada=(galeriaVideo || camaraVideo).dataset.videoGaleria ||
+    (galeriaVideo || camaraVideo).dataset.videoCamara;
+  $(galeriaVideo ? "videoGaleria" : "videoCamara").click();
+  return;
+ }
  const renovar=e.target.closest("[data-renovar]");
  const promocionar=e.target.closest("[data-promocionar]");
  const editar=e.target.closest("[data-editar]");
@@ -509,12 +611,59 @@ $("salir").onclick=()=>{
  location.replace("/clasificados/vendedor/");
 };
 
+async function procesarRetornoPagoVideo() {
+ const parametros = new URLSearchParams(window.location.search);
+ const resultado = parametros.get("video_pago");
+
+ if (!resultado) {
+  await cargarPublicaciones();
+  return;
+ }
+
+ if (resultado === "exito") {
+  $("mensaje").textContent = "Pago recibido. Esperando confirmación de Mercado Pago...";
+
+  for (let intento = 0; intento < 15; intento++) {
+   await cargarPublicaciones();
+
+   const confirmado = publicaciones.some(p =>
+    p.video_estado === "pagado" || p.video_estado === "publicado"
+   );
+
+   if (confirmado) {
+    $("mensaje").textContent =
+     "¡Pago confirmado! Ya puedes elegir o grabar tu video.";
+    break;
+   }
+
+   if (intento === 14) {
+    $("mensaje").textContent =
+     "El pago todavía se está confirmando. Vuelve a cargar tus publicaciones en unos momentos.";
+    break;
+   }
+
+   await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+ } else if (resultado === "error") {
+  await cargarPublicaciones();
+  $("mensaje").textContent = "El pago no se completó. Puedes intentarlo nuevamente.";
+ } else {
+  await cargarPublicaciones();
+  $("mensaje").textContent = "El pago está pendiente de confirmación.";
+ }
+
+ parametros.delete("video_pago");
+ const nuevaUrl = new URL(window.location.href);
+ nuevaUrl.search = parametros.toString();
+ history.replaceState({}, "", nuevaUrl.pathname + nuevaUrl.search + nuevaUrl.hash);
+}
+
 (async()=>{
  try{
   await SelectorUbicacion.cargar();
   SelectorUbicacion.iniciar("region","comuna");
   await cargarCategorias();
-  await cargarPublicaciones();
+  await procesarRetornoPagoVideo();
  }catch(err){
   $("publicaciones").textContent=err.message;
   if(err.message.toLowerCase().includes("sesión")) {

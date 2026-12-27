@@ -368,6 +368,23 @@ async function cargarPublicacion(){
   if(fotos.length)principal.appendChild(mostrarGaleria(fotos,p.titulo));
   else principal.appendChild(texto("div","estado","Esta publicación no tiene fotografías."));
 
+
+  if(p.video_url) {
+   const cajaVideo = document.createElement("section");
+   cajaVideo.style.margin = "18px 0";
+   cajaVideo.appendChild(texto("h2","","🎬 Video de la publicación"));
+   const reproductorVideo = document.createElement("video");
+   reproductorVideo.controls = true;
+   reproductorVideo.playsInline = true;
+   reproductorVideo.preload = "metadata";
+   reproductorVideo.style.width = "100%";
+   reproductorVideo.style.maxHeight = "480px";
+   reproductorVideo.style.borderRadius = "12px";
+   reproductorVideo.src = p.video_url;
+   cajaVideo.appendChild(reproductorVideo);
+   principal.appendChild(cajaVideo);
+  }
+
   principal.appendChild(texto("h1","",p.titulo));
   principal.appendChild(texto("div","precio",Number(p.precio)>0?"$"+Number(p.precio).toLocaleString("es-CL"):"Consultar precio"));
   principal.appendChild(texto("span","condicion "+(p.condicion==="nuevo"?"nuevo":"usado"),p.condicion==="nuevo"?"✓ NUEVO":"✓ USADO"));

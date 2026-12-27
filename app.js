@@ -1109,6 +1109,84 @@ app.post("/webhook", async (req, res) => {
       }
 
 
+
+      // Pago de video para Clasificados VientoSur.
+      if (datos.tipo_pago === "clasificados_video") {
+        const monto = 3990;
+
+        if (
+          Number(datos.monto) !== monto ||
+          Number(payment.transaction_amount) !== monto ||
+          payment.currency_id !== "CLP" ||
+          !datos.video_id || !datos.vendedor_id || !datos.publicacion_id ||
+          String(payment.status || "").toLowerCase() !== "approved"
+        ) {
+          console.error("PAGO DE VIDEO INVÁLIDO:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        const { data: registro, error: errorRegistro } = await supabaseAdminBanners
+          .from("clasificados_videos")
+          .select("id,vendedor_id,publicacion_id,monto,pago_id,estado")
+          .eq("id", datos.video_id)
+          .maybeSingle();
+
+        if (errorRegistro) {
+          console.error("ERROR CONSULTANDO VIDEO:", errorRegistro);
+          return res.sendStatus(500);
+        }
+
+        if (
+          !registro ||
+          registro.vendedor_id !== datos.vendedor_id ||
+          registro.publicacion_id !== datos.publicacion_id ||
+          Number(registro.monto) !== monto
+        ) {
+          console.error("REGISTRO DE VIDEO NO COINCIDE:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        if (registro.estado === "pagado" || registro.estado === "publicado") {
+          if (registro.pago_id === String(paymentId)) {
+            return res.sendStatus(200);
+          }
+
+          console.error("POSIBLE SEGUNDO PAGO PARA EL MISMO VIDEO:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        if (registro.estado !== "pendiente" || registro.pago_id) {
+          console.error("ESTADO DE VIDEO NO VÁLIDO:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        const { data: actualizado, error: errorActualizarVideo } =
+          await supabaseAdminBanners
+            .from("clasificados_videos")
+            .update({
+              estado: "pagado",
+              pago_id: String(paymentId),
+              updated_at: new Date().toISOString()
+            })
+            .eq("id", registro.id)
+            .eq("estado", "pendiente")
+            .is("pago_id", null)
+            .select("id");
+
+        if (errorActualizarVideo) {
+          console.error("ERROR ACTIVANDO PAGO DE VIDEO:", errorActualizarVideo);
+          return res.sendStatus(500);
+        }
+
+        if (!actualizado || actualizado.length !== 1) {
+          console.error("VIDEO YA PROCESADO O MODIFICADO:", paymentId);
+          return res.sendStatus(200);
+        }
+
+        console.log("VIDEO CLASIFICADOS PAGADO:", paymentId);
+        return res.sendStatus(200);
+      }
+
       // PAGOS DE PUBLICIDAD - CLASIFICADOS VIENTOSUR
       if (datos.tipo_pago === "clasificados_banner") {
         const pedidoId = String(datos.pedido_id || "");
@@ -2061,7 +2139,7 @@ async function procesarBienvenidasMasivas() {
   console.log("BIENVENIDAS FINALIZADAS:", { enviados, omitidos });
 }
 
-require("./clasificados.js")(app, supabase, client, Preference);
+require("./clasificados.js")(app, supabase, client, Preference, supabaseAdminBanners);
 
 function obtenerRutaFotoClasificado(url, vendedorId, publicacionId) {
   try {
@@ -2111,6 +2189,37 @@ async function limpiarClasificadosVencidos() {
 
     for (const aviso of avisos) {
       try {
+        const {data:video,error:errorVideo} = await supabaseAdminBanners
+          .from("clasificados_videos")
+          .select("id,storage_path")
+          .eq("publicacion_id",aviso.id)
+          .maybeSingle();
+
+        if(errorVideo) throw errorVideo;
+
+        if(video?.storage_path) {
+          const prefijoVideo = String(aviso.vendedor_id) + "/" + String(aviso.id) + "/";
+          if(video.storage_path.startsWith(prefijoVideo)) {
+            const {error:errorBorrarVideo} = await supabaseAdminBanners.storage
+              .from("clasificados-videos")
+              .remove([video.storage_path]);
+            if(errorBorrarVideo) throw errorBorrarVideo;
+          }
+        }
+
+        if(video) {
+          const {error:errorEstadoVideo} = await supabaseAdminBanners
+            .from("clasificados_videos")
+            .update({
+              estado:"vencido",
+              video_url:null,
+              storage_path:null,
+              updated_at:new Date().toISOString()
+            })
+            .eq("id",video.id);
+          if(errorEstadoVideo) throw errorEstadoVideo;
+        }
+
         const { data: fotos, error: errorFotos } = await supabaseAdminBanners
           .from("clasificados_fotos")
           .select("foto_url")

@@ -1,7 +1,7 @@
 const express = require("express");
 const { createClient } = require("@supabase/supabase-js");
 
-module.exports = function (app, supabase, mpClient, Preference) {
+module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
   const router = express.Router();
   router.use(express.json({ limit: "1mb" }));
 
@@ -196,6 +196,244 @@ module.exports = function (app, supabase, mpClient, Preference) {
 }
 
 
+
+  // ===== VIDEOS PAGADOS DE CLASIFICADOS =====
+  const PRECIO_VIDEO = 3990;
+  const BUCKET_VIDEOS = "clasificados-videos";
+
+  router.post("/videos/preferencia", async (req, res) => {
+    try {
+      const sesion = await autenticarVendedor(req, res);
+      if (!sesion) return;
+
+      if (!supabaseAdmin) {
+        return res.status(500).json({ok:false,mensaje:"Administración no configurada."});
+      }
+
+      const publicacionId = String(req.body?.publicacion_id || "").trim();
+      if (!publicacionId) {
+        return res.status(400).json({ok:false,mensaje:"Publicación inválida."});
+      }
+
+      const {data:aviso,error:errorAviso} = await sesion.auth
+        .from("clasificados_publicaciones")
+        .select("id,titulo,estado")
+        .eq("id",publicacionId)
+        .eq("vendedor_id",sesion.user.id)
+        .maybeSingle();
+
+      if(errorAviso) return errorServidor(res,errorAviso);
+      if(!aviso || aviso.estado !== "publicado") {
+        return res.status(404).json({ok:false,mensaje:"Aviso no disponible."});
+      }
+
+      const {data:existente,error:errorExistente} = await supabaseAdmin
+        .from("clasificados_videos")
+        .select("id,estado,preferencia_url,vendedor_id")
+        .eq("publicacion_id",aviso.id)
+        .maybeSingle();
+
+      if(errorExistente) return errorServidor(res,errorExistente);
+
+      if(existente && existente.vendedor_id !== sesion.user.id) {
+        return res.status(403).json({ok:false,mensaje:"No autorizado."});
+      }
+
+      if(existente && ["pagado","publicado"].includes(existente.estado)) {
+        return res.status(409).json({ok:false,mensaje:"Esta publicación ya tiene un video contratado."});
+      }
+
+      if(existente?.estado === "pendiente" && existente.preferencia_url) {
+        return res.json({ok:true,init_point:existente.preferencia_url});
+      }
+
+      let videoId = existente?.id;
+
+      if(!existente) {
+        const {data:nuevo,error:errorNuevo} = await supabaseAdmin
+          .from("clasificados_videos")
+          .insert({
+            publicacion_id:aviso.id,
+            vendedor_id:sesion.user.id,
+            monto:PRECIO_VIDEO,
+            estado:"pendiente"
+          })
+          .select("id")
+          .single();
+
+        if(errorNuevo) return errorServidor(res,errorNuevo);
+        videoId = nuevo.id;
+      }
+
+      const referencia = JSON.stringify({
+        tipo_pago:"clasificados_video",
+        vendedor_id:sesion.user.id,
+        publicacion_id:aviso.id,
+        video_id:videoId,
+        monto:PRECIO_VIDEO
+      });
+
+      const preferenceClient = new Preference(mpClient);
+      const respuesta = await preferenceClient.create({
+        body:{
+          items:[{
+            title:"Video para publicación - Clasificados VientoSur",
+            quantity:1,
+            unit_price:PRECIO_VIDEO,
+            currency_id:"CLP"
+          }],
+          external_reference:referencia,
+          notification_url:"https://buses-vientosur.onrender.com/webhook",
+          back_urls:{
+            success:"https://busesvientosur.cl/clasificados/vendedor/panel.html?video_pago=exito",
+            failure:"https://busesvientosur.cl/clasificados/vendedor/panel.html?video_pago=error",
+            pending:"https://busesvientosur.cl/clasificados/vendedor/panel.html?video_pago=pendiente"
+          },
+          auto_return:"approved"
+        }
+      });
+
+      const {error:guardarError} = await supabaseAdmin
+        .from("clasificados_videos")
+        .update({
+          preferencia_url:respuesta.init_point,
+          updated_at:new Date().toISOString()
+        })
+        .eq("id",videoId)
+        .eq("vendedor_id",sesion.user.id)
+        .eq("estado","pendiente");
+
+      if(guardarError) return errorServidor(res,guardarError);
+
+      return res.json({ok:true,init_point:respuesta.init_point});
+    } catch(error) {
+      console.error("PAGO VIDEO CLASIFICADOS:",error);
+      return res.status(500).json({ok:false,mensaje:"No se pudo iniciar el pago del video."});
+    }
+  });
+
+  router.get("/videos/estado/:publicacionId", async (req,res) => {
+    try {
+      const sesion = await autenticarVendedor(req,res);
+      if (!sesion) return;
+
+      const {data,error} = await sesion.auth
+        .from("clasificados_videos")
+        .select("id,estado,video_url")
+        .eq("publicacion_id",req.params.publicacionId)
+        .eq("vendedor_id",sesion.user.id)
+        .maybeSingle();
+
+      if(error) return errorServidor(res,error);
+      return res.json({ok:true,video:data || null});
+    } catch(error) {
+      return errorServidor(res,error);
+    }
+  });
+
+  router.post("/videos/firma-subida", async (req,res) => {
+    try {
+      const sesion = await autenticarVendedor(req,res);
+      if (!sesion) return;
+      if (!supabaseAdmin) {
+        return res.status(500).json({ok:false,mensaje:"Almacenamiento administrativo no configurado."});
+      }
+
+      const publicacionId = String(req.body?.publicacion_id || "");
+      const {data:video,error} = await supabaseAdmin
+        .from("clasificados_videos")
+        .select("id,estado,vendedor_id,publicacion_id")
+        .eq("publicacion_id",publicacionId)
+        .eq("vendedor_id",sesion.user.id)
+        .maybeSingle();
+
+      if(error) return errorServidor(res,error);
+      if(!video || video.estado !== "pagado") {
+        return res.status(403).json({ok:false,mensaje:"El pago del video todavía no está aprobado."});
+      }
+
+      const ruta = sesion.user.id + "/" + publicacionId + "/" + video.id + ".mp4";
+      const {data,error:firmError} = await supabaseAdmin.storage
+        .from(BUCKET_VIDEOS)
+        .createSignedUploadUrl(ruta);
+
+      if(firmError) return errorServidor(res,firmError);
+      return res.json({ok:true,path:ruta,token:data.token});
+    } catch(error) {
+      return errorServidor(res,error);
+    }
+  });
+
+  router.post("/videos/confirmar", async (req,res) => {
+    try {
+      const sesion = await autenticarVendedor(req,res);
+      if (!sesion) return;
+      if (!supabaseAdmin) {
+        return res.status(500).json({ok:false,mensaje:"Almacenamiento administrativo no configurado."});
+      }
+
+      const publicacionId = String(req.body?.publicacion_id || "");
+      const ruta = String(req.body?.path || "");
+      const duracion = Number(req.body?.duracion_segundos);
+      const prefijo = sesion.user.id + "/" + publicacionId + "/";
+
+      if (!ruta.startsWith(prefijo) || !ruta.endsWith(".mp4") ||
+          !Number.isFinite(duracion) || duracion <= 0 || duracion > 15) {
+        return res.status(400).json({ok:false,mensaje:"Archivo o duración no válidos."});
+      }
+
+      const {data:video,error} = await supabaseAdmin
+        .from("clasificados_videos")
+        .select("id,estado")
+        .eq("publicacion_id",publicacionId)
+        .eq("vendedor_id",sesion.user.id)
+        .maybeSingle();
+
+      if(error) return errorServidor(res,error);
+      if(!video || video.estado !== "pagado") {
+        return res.status(403).json({ok:false,mensaje:"No existe un pago aprobado para este video."});
+      }
+
+      const {data:archivos,error:storageError} = await supabaseAdmin.storage
+        .from(BUCKET_VIDEOS)
+        .list(prefijo,{search:video.id + ".mp4"});
+
+      if(storageError) return errorServidor(res,storageError);
+      const objeto = (archivos || []).find(x => x.name === video.id + ".mp4");
+      if(!objeto) {
+        return res.status(400).json({ok:false,mensaje:"No se encontró el video subido."});
+      }
+
+      const tamano = Number(objeto.metadata?.size || 0);
+      if(tamano <= 0 || tamano > 5 * 1024 * 1024) {
+        await supabaseAdmin.storage.from(BUCKET_VIDEOS).remove([ruta]);
+        return res.status(400).json({ok:false,mensaje:"El video debe pesar como máximo 5 MB."});
+      }
+
+      const {data:urlData} = supabaseAdmin.storage
+        .from(BUCKET_VIDEOS)
+        .getPublicUrl(ruta);
+
+      const {error:updateError} = await supabaseAdmin
+        .from("clasificados_videos")
+        .update({
+          estado:"publicado",
+          video_url:urlData.publicUrl,
+          storage_path:ruta,
+          duracion_segundos:duracion,
+          updated_at:new Date().toISOString()
+        })
+        .eq("id",video.id)
+        .eq("estado","pagado");
+
+      if(updateError) return errorServidor(res,updateError);
+      return res.json({ok:true,mensaje:"Video publicado correctamente."});
+    } catch(error) {
+      return errorServidor(res,error);
+    }
+  });
+  // ===== FIN VIDEOS =====
+
 router.post("/planes/preferencia", async (req, res) => {
   try {
     const sesion = await autenticarVendedor(req, res);
@@ -337,6 +575,18 @@ router.get("/mis-publicaciones", async (req, res) => {
       }
     }
 
+    let videos = [];
+    if (ids.length) {
+      const {data,error:errorVideos} = await sesion.auth
+        .from("clasificados_videos")
+        .select("publicacion_id,estado,video_url")
+        .eq("vendedor_id",sesion.user.id)
+        .in("publicacion_id",ids);
+      if (errorVideos) return errorServidor(res,errorVideos);
+      videos = data || [];
+    }
+    const mapaVideos = new Map(videos.map(v => [v.publicacion_id,v]));
+
     const resultado = publicaciones.map(p => {
       const promo = mejorPlan.get(p.id);
 
@@ -345,7 +595,9 @@ router.get("/mis-publicaciones", async (req, res) => {
         plan_destacado: promo?.estado === "activa" ? promo.plan : null,
         promocion_hasta: promo?.fecha_fin || null,
         promocion_estado: promo?.estado || null,
-        ultimo_plan: promo?.plan || null
+        ultimo_plan: promo?.plan || null,
+        video_estado: mapaVideos.get(p.id)?.estado || null,
+        video_url: mapaVideos.get(p.id)?.video_url || null
       };
     });
 
@@ -777,7 +1029,16 @@ router.delete("/publicaciones/:id", async (req, res) => {
 
       if (fotosError) return errorServidor(res, fotosError);
 
-      const publicacion = data;
+      const {data:video,error:errorVideo} = await supabaseAdmin
+        .from("clasificados_videos")
+        .select("video_url,duracion_segundos")
+        .eq("publicacion_id",data.id)
+        .eq("estado","publicado")
+        .maybeSingle();
+
+      if(errorVideo) return errorServidor(res,errorVideo);
+      const publicacion = {...data, video_url:video?.video_url || null,
+        video_duracion_segundos:video?.duracion_segundos || null};
 
       res.json({
         ok: true,
