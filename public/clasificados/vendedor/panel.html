@@ -133,6 +133,14 @@ textarea{min-height:110px;resize:vertical}
 <input id="fotos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
 <div id="vistaFotos" class="vista-fotos"></div>
 <p>JPG, PNG o WebP. Máximo 5 MB por fotografía.</p>
+<div class="completo" style="margin-top:14px;padding:14px;border:1px solid #dce4ed;border-radius:12px">
+ <strong>¿Quieres agregar un video por $3.990?</strong>
+ <p>Opcional. Elige tu video y podrás verlo antes de pagar.</p>
+ <button type="button" id="elegirVideoFormulario">🎬 Elegir video</button>
+ <input id="videoGaleria" type="file" accept="video/mp4,.mp4" hidden>
+ <input id="videoCamara" type="file" accept="video/mp4,.mp4" capture="environment" hidden>
+ <div id="videoPrevisualizacion"></div>
+</div>
 </div>
 <div class="acciones">
 <button class="nuevo" id="guardar" type="submit">Publicar aviso</button>
@@ -145,10 +153,6 @@ textarea{min-height:110px;resize:vertical}
 <section class="tarjeta">
 <h2>Mis publicaciones</h2>
 <div id="publicaciones">Cargando tus avisos...</div>
-
-  <input id="videoGaleria" type="file" accept="video/mp4,.mp4" hidden>
-  <input id="videoCamara" type="file" accept="video/mp4,.mp4" capture="environment" hidden>
-  <div id="videoPrevisualizacion"></div>
 
 </section>
 </main>
@@ -384,6 +388,9 @@ function mostrarPublicaciones(){
 
 let publicacionVideoSeleccionada = null;
 let videoTemporalURL = null;
+$("elegirVideoFormulario").onclick=()=> $("videoGaleria").click();
+let videoElegidoAntesDePublicar = null;
+let duracionVideoAntesDePublicar = null;
 
 function abrirBDVideos(){
  return new Promise((resolve,reject)=>{
@@ -490,6 +497,23 @@ async function prepararVideoSeleccionado(archivo){
  if(!Number.isFinite(duracion)||duracion<=0||duracion>15)
   throw Error("El video debe durar como máximo 15 segundos.");
 
+ if(!publicacionVideoSeleccionada){
+  videoElegidoAntesDePublicar=archivo;
+  duracionVideoAntesDePublicar=duracion;
+  const caja=$("videoPrevisualizacion");
+  if(videoTemporalURL) URL.revokeObjectURL(videoTemporalURL);
+  videoTemporalURL=URL.createObjectURL(archivo);
+  caja.innerHTML='<video controls playsinline style="width:100%;max-width:420px;max-height:280px;border-radius:12px"></video><p>Video seleccionado. Podrás pagar $3.990 después de guardar el aviso.</p><button type="button" id="quitarVideoAntes">Quitar video</button>';
+  caja.querySelector("video").src=videoTemporalURL;
+  $("quitarVideoAntes").onclick=()=>{
+   videoElegidoAntesDePublicar=null;
+   duracionVideoAntesDePublicar=null;
+   caja.innerHTML="";
+   if(videoTemporalURL){URL.revokeObjectURL(videoTemporalURL);videoTemporalURL=null;}
+  };
+  $("mensaje").textContent="Video seleccionado. Revisa la vista previa.";
+  return;
+ }
  const registro={
   publicacionId:publicacionVideoSeleccionada,
   archivo:archivo,
@@ -608,10 +632,20 @@ $("formulario").onsubmit=async e=>{
   limpiarFormulario();
   await cargarPublicaciones();
 
-  if(esPublicacionNueva && confirm("¿Quieres agregar un video a tu aviso por $3.990?\n\nPuedes elegir o grabar un video de hasta 15 segundos. Primero podrás verlo y después pagar.")){
+  if(esPublicacionNueva && videoElegidoAntesDePublicar){
    publicacionVideoSeleccionada=publicacionId;
-   $("mensaje").textContent="Selecciona el video para revisar la vista previa antes de pagar.";
-   $("videoGaleria").click();
+   const registro={
+    publicacionId:publicacionId,
+    archivo:videoElegidoAntesDePublicar,
+    nombre:videoElegidoAntesDePublicar.name,
+    duracion:duracionVideoAntesDePublicar,
+    guardado:Date.now()
+   };
+   await guardarVideoTemporal(registro);
+   mostrarVistaPreviaVideo(registro);
+   $("mensaje").textContent="Aviso publicado. Revisa tu video y pulsa Pagar $3.990 si deseas agregarlo.";
+   videoElegidoAntesDePublicar=null;
+   duracionVideoAntesDePublicar=null;
   }
  }catch(err){$("mensaje").textContent=err.message}
  finally{$("guardar").disabled=false}
