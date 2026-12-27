@@ -320,7 +320,7 @@ function mostrarPublicaciones(){
     ? Math.ceil((vencimiento.getTime() - Date.now()) / 86400000)
     : null;
   const puedeRenovar = p.promocion_estado !== "activa" &&
-    diasRestantes !== null && diasRestantes !== null;
+    diasRestantes !== null && diasRestantes <= 5;
 
   const tarjeta=document.createElement("article");
   tarjeta.className="aviso";
