@@ -1094,8 +1094,7 @@ app.post("/webhook", async (req, res) => {
           .from("clasificados_publicaciones")
           .update({
             destacada: true,
-            subida_at: inicio.toISOString(),
-            fecha_vencimiento: fin.toISOString()
+            subida_at: inicio.toISOString()
           })
           .eq("id", datos.publicacion_id)
           .eq("vendedor_id", datos.vendedor_id);
