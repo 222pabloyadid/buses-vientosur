@@ -1092,7 +1092,11 @@ app.post("/webhook", async (req, res) => {
 
         const { error: errorDestacada } = await supabase
           .from("clasificados_publicaciones")
-          .update({ destacada: true, subida_at: inicio.toISOString() })
+          .update({
+            destacada: true,
+            subida_at: inicio.toISOString(),
+            fecha_vencimiento: fin.toISOString()
+          })
           .eq("id", datos.publicacion_id)
           .eq("vendedor_id", datos.vendedor_id);
 
@@ -2059,6 +2063,133 @@ async function procesarBienvenidasMasivas() {
 }
 
 require("./clasificados.js")(app, supabase, client, Preference);
+
+function obtenerRutaFotoClasificado(url, vendedorId, publicacionId) {
+  try {
+    const base = process.env.SUPABASE_URL;
+    const direccion = new URL(url, base);
+    const marcador = "/storage/v1/object/public/clasificados-fotos/";
+    const posicion = direccion.pathname.indexOf(marcador);
+
+    if (posicion === -1) return null;
+
+    const ruta = decodeURIComponent(
+      direccion.pathname.slice(posicion + marcador.length)
+    );
+
+    const prefijo = String(vendedorId) + "/" + String(publicacionId) + "/";
+
+    return ruta.startsWith(prefijo) ? ruta : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+let limpiezaClasificadosEnCurso = false;
+
+async function limpiarClasificadosVencidos() {
+  if (limpiezaClasificadosEnCurso) return;
+
+  limpiezaClasificadosEnCurso = true;
+
+  try {
+    const ahora = new Date().toISOString();
+
+    const { data: avisos, error } = await supabaseAdminBanners
+      .from("clasificados_publicaciones")
+      .select("id,vendedor_id,foto_url")
+      .eq("estado", "publicado")
+      .not("fecha_vencimiento", "is", null)
+      .lte("fecha_vencimiento", ahora)
+      .limit(500);
+
+    if (error) throw error;
+
+    if (!avisos || avisos.length === 0) {
+      console.log("Clasificados: no hay avisos vencidos.");
+      return;
+    }
+
+    for (const aviso of avisos) {
+      try {
+        const { data: fotos, error: errorFotos } = await supabaseAdminBanners
+          .from("clasificados_fotos")
+          .select("foto_url")
+          .eq("publicacion_id", aviso.id);
+
+        if (errorFotos) throw errorFotos;
+
+        const urls = [
+          aviso.foto_url,
+          ...(fotos || []).map(foto => foto.foto_url)
+        ].filter(Boolean);
+
+        const rutas = [...new Set(
+          urls
+            .map(url => obtenerRutaFotoClasificado(
+              url,
+              aviso.vendedor_id,
+              aviso.id
+            ))
+            .filter(Boolean)
+        )];
+
+        if (rutas.length > 0) {
+          const { error: errorStorage } = await supabaseAdminBanners
+            .storage
+            .from("clasificados-fotos")
+            .remove(rutas);
+
+          if (errorStorage) throw errorStorage;
+        }
+
+        const { error: errorBorrarFotos } = await supabaseAdminBanners
+          .from("clasificados_fotos")
+          .delete()
+          .eq("publicacion_id", aviso.id);
+
+        if (errorBorrarFotos) throw errorBorrarFotos;
+
+        const { error: errorActualizar } = await supabaseAdminBanners
+          .from("clasificados_publicaciones")
+          .update({
+            estado: "vencido",
+            foto_url: null,
+            destacada: false
+          })
+          .eq("id", aviso.id)
+          .eq("estado", "publicado");
+
+        if (errorActualizar) throw errorActualizar;
+
+        console.log("Clasificado vencido limpiado:", aviso.id);
+      } catch (errorAviso) {
+        console.error(
+          "Error limpiando clasificado:",
+          aviso.id,
+          errorAviso.message || errorAviso
+        );
+      }
+    }
+  } catch (error) {
+    console.error(
+      "Error en limpieza automática de clasificados:",
+      error.message || error
+    );
+  } finally {
+    limpiezaClasificadosEnCurso = false;
+  }
+}
+
+setTimeout(() => {
+  limpiarClasificadosVencidos();
+}, 30000);
+
+setInterval(() => {
+  limpiarClasificadosVencidos();
+}, 60 * 60 * 1000);
+
+
 app.listen(PORT, () => {
   console.log("Servidor corriendo en puerto", PORT);
 });
