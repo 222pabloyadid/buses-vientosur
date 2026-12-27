@@ -315,6 +315,13 @@ function mostrarPublicaciones(){
  }
  contenedor.innerHTML="";
  publicaciones.forEach(p=>{
+  const vencimiento = p.fecha_vencimiento ? new Date(p.fecha_vencimiento) : null;
+  const diasRestantes = vencimiento
+    ? Math.ceil((vencimiento.getTime() - Date.now()) / 86400000)
+    : null;
+  const puedeRenovar = p.promocion_estado !== "activa" &&
+    diasRestantes !== null && diasRestantes !== null;
+
   const tarjeta=document.createElement("article");
   tarjeta.className="aviso";
   tarjeta.innerHTML=`
@@ -323,6 +330,15 @@ function mostrarPublicaciones(){
    <strong>$${Number(p.precio).toLocaleString("es-CL")}</strong>
    <p>${escapar(p.comuna)}</p>
    <span class="estado">Estado: ${escapar(p.estado)}</span>
+   <p><strong>Vencimiento:</strong> ${
+    vencimiento
+      ? diasRestantes < 0
+        ? "Aviso vencido"
+        : diasRestantes === 0
+          ? "Vence hoy"
+          : "Quedan " + diasRestantes + " días"
+      : "Sin fecha registrada"
+   }</p>
    <p><strong>Promoción:</strong> ${
     p.promocion_estado === "activa"
       ? "Plan " + escapar(p.plan_destacado.toUpperCase()) +
@@ -335,6 +351,7 @@ function mostrarPublicaciones(){
         : "Sin promoción contratada"
    }</p>
    <div class="acciones">
+    ${puedeRenovar ? '<button type="button" data-renovar="' + escapar(p.id) + '">🔄 RENOVAR 30 DÍAS</button>' : ''}
     <button type="button" class="btn-promocionar" data-promocionar="${escapar(p.id)}">📣 PROMOCIONAR AVISO</button>
     <button type="button" data-editar="${escapar(p.id)}">Editar</button>
     <button type="button" class="eliminar" data-eliminar="${escapar(p.id)}">Eliminar</button>
@@ -430,8 +447,19 @@ $("publicaciones").onclick=async e=>{
 };
 
 $("publicaciones").onclick=async e=>{
+ const renovar=e.target.closest("[data-renovar]");
  const promocionar=e.target.closest("[data-promocionar]");
  const editar=e.target.closest("[data-editar]");
+
+ if(renovar){
+  if(!confirm("¿Renovar este aviso por 30 días?"))return;
+  try{
+   const r=await api("/publicaciones/"+encodeURIComponent(renovar.dataset.renovar)+"/renovar",{method:"POST"});
+   $("mensaje").textContent=r.mensaje||"Aviso renovado.";
+   await cargarPublicaciones();
+  }catch(err){alert(err.message)}
+  return;
+ }
  if(promocionar){
   location.href="/clasificados/planes.html?publicacion_id="+encodeURIComponent(promocionar.dataset.promocionar);
   return;
