@@ -280,7 +280,7 @@ router.get("/mis-publicaciones", async (req, res) => {
 
     const { data, error } = await sesion.auth
       .from("clasificados_publicaciones")
-      .select('id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas')
+      .select('id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas,fecha_vencimiento,renovaciones')
       .eq("vendedor_id", sesion.user.id)
       .order("created_at", { ascending: false });
 
@@ -355,6 +355,64 @@ router.get("/mis-publicaciones", async (req, res) => {
   }
 });
 
+
+router.post("/publicaciones/:id/renovar", async (req, res) => {
+  try {
+    const sesion = await autenticarVendedor(req, res);
+    if (!sesion) return;
+
+    const { data: aviso, error: consultaError } = await sesion.auth
+      .from("clasificados_publicaciones")
+      .select("id,fecha_vencimiento,renovaciones")
+      .eq("id", req.params.id)
+      .eq("vendedor_id", sesion.user.id)
+      .maybeSingle();
+
+    if (consultaError) return errorServidor(res, consultaError);
+    if (!aviso) {
+      return res.status(404).json({
+        ok: false,
+        mensaje: "Aviso no encontrado."
+      });
+    }
+
+    const ahora = Date.now();
+    const vencimientoActual = aviso.fecha_vencimiento
+      ? new Date(aviso.fecha_vencimiento).getTime()
+      : ahora;
+
+    const base = Math.max(
+      ahora,
+      Number.isFinite(vencimientoActual) ? vencimientoActual : ahora
+    );
+
+    const nuevaFecha = new Date(
+      base + 30 * 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    const { data, error } = await sesion.auth
+      .from("clasificados_publicaciones")
+      .update({
+        fecha_vencimiento: nuevaFecha,
+        renovaciones: (Number(aviso.renovaciones) || 0) + 1
+      })
+      .eq("id", aviso.id)
+      .eq("vendedor_id", sesion.user.id)
+      .select("id,fecha_vencimiento,renovaciones")
+      .single();
+
+    if (error) return errorServidor(res, error);
+
+    res.json({
+      ok: true,
+      mensaje: "Aviso renovado por 30 días.",
+      publicacion: data
+    });
+  } catch (error) {
+    return errorServidor(res, error);
+  }
+});
+
 router.post("/publicaciones", async (req, res) => {
   try {
     const sesion = await autenticarVendedor(req, res);
@@ -400,7 +458,9 @@ router.post("/publicaciones", async (req, res) => {
       metros_cuadrados: metros_cuadrados !== "" && metros_cuadrados != null ? Number(metros_cuadrados) : null,
       capacidad_personas: capacidad_personas !== "" && capacidad_personas != null ? Number(capacidad_personas) : null,
       estado: "publicado",
-      destacada: false
+      destacada: false,
+      fecha_vencimiento: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      renovaciones: 0
     };
 
     const { data, error } = await sesion.auth
@@ -570,7 +630,7 @@ router.patch("/publicaciones/:id", async (req, res) => {
       .update(cambios)
       .eq("id", req.params.id)
       .eq("vendedor_id", sesion.user.id)
-      .select('id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas')
+      .select('id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,categoria_id,created_at,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas,fecha_vencimiento,renovaciones')
       .maybeSingle();
 
     if (error) return errorServidor(res, error);
@@ -627,7 +687,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
 
       let consulta = supabase
         .from("clasificados_publicaciones")
-        .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,created_at,categoria_id")
+        .select("id,titulo,descripcion,precio,comuna,foto_url,estado,destacada,created_at,categoria_id,fecha_vencimiento,renovaciones")
         .eq("estado", "publicado")
         .order("created_at", { ascending: false });
 
@@ -687,7 +747,7 @@ router.delete("/publicaciones/:id", async (req, res) => {
     try {
       const { data, error } = await supabase
         .from("clasificados_publicaciones")
-        .select('id,vendedor_id,titulo,descripcion,precio,comuna,condicion,foto_url,estado,destacada,created_at,categoria_id,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas')
+        .select('id,vendedor_id,titulo,descripcion,precio,comuna,condicion,foto_url,estado,destacada,created_at,categoria_id,tipo_vehiculo,marca,modelo,"año",kilometraje,cilindrada_cc,color,puertas,dormitorios,banos,metros_cuadrados,capacidad_personas,fecha_vencimiento,renovaciones')
         .eq("id", req.params.id)
         .eq("estado", "publicado")
         .maybeSingle();
