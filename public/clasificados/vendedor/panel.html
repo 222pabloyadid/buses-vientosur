@@ -486,7 +486,7 @@ async function prepararVideoSeleccionado(archivo){
  if(videoTemporalURL) URL.revokeObjectURL(videoTemporalURL);
  videoTemporalURL=URL.createObjectURL(archivo);
 
- caja.innerHTML='<h3>Vista previa del video</h3><video controls playsinline preload="metadata" style="width:100%;max-width:420px;max-height:280px;border-radius:12px"></video><p>Máximo 15 segundos y 5 MB después de convertirlo.</p><button type="button" id="quitarVideoAntes">Quitar video</button>';
+ caja.innerHTML='<h3>Vista previa del video</h3><video controls playsinline preload="metadata" style="width:100%;max-width:420px;max-height:280px;border-radius:12px"></video><p>El video se cortará automáticamente a 15 segundos.</p><button type="button" id="quitarVideoAntes">Quitar video</button>';
  caja.querySelector("video").src=videoTemporalURL;
  $("mensaje").textContent="Video seleccionado. Comprobando duración...";
 
@@ -498,7 +498,7 @@ async function prepararVideoSeleccionado(archivo){
   video.src=videoTemporalURL;
  });
 
- if(!Number.isFinite(duracion)||duracion<=0||duracion>15)
+ if(!Number.isFinite(duracion)||duracion<=0)
   throw Error("El video debe durar máximo 15 segundos.");
 
  if(!publicacionVideoSeleccionada){
@@ -508,6 +508,8 @@ async function prepararVideoSeleccionado(archivo){
   $("quitarVideoAntes").onclick=()=>{
    videoElegidoAntesDePublicar=null;
    duracionVideoAntesDePublicar=null;
+   $("videoGaleria").value="";
+   $("videoCamara").value="";
    caja.innerHTML="";
    if(videoTemporalURL){URL.revokeObjectURL(videoTemporalURL);videoTemporalURL=null;}
   };

@@ -420,12 +420,12 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
 
       const duracion = Number(duracionTexto.trim());
 
-      if (!Number.isFinite(duracion) || duracion <= 0 || duracion > 15) {
+      if (!Number.isFinite(duracion) || duracion <= 0) {
         return res.status(400).json({ok:false,mensaje:"El video debe durar máximo 15 segundos."});
       }
 
       await ejecutarVideo(ffmpegPath,[
-        "-y","-i",entrada,
+        "-y","-i",entrada,"-t","15",
         "-vf","scale=1280:1280:force_original_aspect_ratio=decrease",
         "-c:v","libx264","-preset","veryfast","-crf","28",
         "-pix_fmt","yuv420p","-c:a","aac","-b:a","64k",
@@ -459,7 +459,7 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
           estado:"publicado",
           video_url:urlData.publicUrl,
           storage_path:ruta,
-          duracion_segundos:duracion,
+          duracion_segundos:Math.min(duracion,15),
           updated_at:new Date().toISOString()
         })
         .eq("id",video.id)
