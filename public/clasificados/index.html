@@ -369,6 +369,9 @@ document.getElementById("formBuscar").addEventListener("submit",e=>{e.preventDef
  try{
   await SelectorUbicacion.cargar();
   SelectorUbicacion.iniciar("region","comuna");
+  document.getElementById("region").value = "Región de La Araucanía";
+  document.getElementById("region").disabled = true;
+  document.getElementById("region").dispatchEvent(new Event("change"));
  }catch(e){console.error("Ubicaciones:",e)}
  cargarCategorias();cargarAvisos();cargarPublicidad();
 })();
