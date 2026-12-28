@@ -92,43 +92,87 @@ body{margin:0;background:#eaf2f8;font-family:Arial,sans-serif}
     object-fit: fill;
   }
 }
-</style>\n</head>
+</style>\n
+<style>
+@media (max-width: 600px) {
+  .portada { width:100%; margin:0; }
+  .portada picture, .portada img {
+    display:block;
+    width:100%;
+    height:auto;
+  }
+  .zona { z-index:5; }
+
+  .zona-cuenta {left:71%!important;top:1%!important;width:28%!important;height:6%!important}
+  .zona-inicio {left:4%!important;top:15%!important;width:30%!important;height:9%!important}
+  .zona-pasajes {left:35%!important;top:15%!important;width:30%!important;height:9%!important}
+  .zona-estudiantes {left:66%!important;top:15%!important;width:30%!important;height:9%!important}
+  .zona-clasificados {left:4%!important;top:25%!important;width:45%!important;height:9%!important}
+  .zona-comprar {left:4%!important;top:70%!important;width:92%!important;height:7%!important}
+  .zona-estudiantes-grande {left:4%!important;top:78%!important;width:92%!important;height:7%!important}
+}
+</style>
+
+
+<style>
+@media (max-width:600px) {
+  .portada { position:relative; width:100%; margin:0; }
+  .portada picture, .portada img {
+    display:block; width:100%; height:auto;
+  }
+  .portada .zona { position:absolute; z-index:10; }
+
+  .zona-cuenta {left:71%!important;top:1%!important;width:28%!important;height:6%!important}
+  .zona-inicio {left:4%!important;top:15%!important;width:30%!important;height:9%!important}
+  .zona-pasajes {left:35%!important;top:15%!important;width:30%!important;height:9%!important}
+  .zona-estudiantes {left:66%!important;top:15%!important;width:30%!important;height:9%!important}
+  .zona-clasificados-menu {left:4%!important;top:25%!important;width:45%!important;height:9%!important}
+  .zona-pasajes-grande {left:4%!important;top:69%!important;width:92%!important;height:8%!important}
+  .zona-estudiantes-grande {left:4%!important;top:78%!important;width:92%!important;height:8%!important}
+  .zona-clasificados-grande {left:4%!important;top:92%!important;width:92%!important;height:7%!important}
+}
+</style>
+
+</head>
 <body>
 <div class="portal">
 
 <section class="portada">
+<picture>
+<source media="(max-width: 600px)" srcset="/portada-movil-vientosur.png">
 <img src="/portada-principal-vientosur.webp"
      alt="Portal Buses VientoSur">
+</picture>
 
 <!-- Mi Cuenta -->
-<a class="zona" href="/cuenta.html" aria-label="Mi Cuenta"
+<a class="zona zona-cuenta" href="/cuenta.html" aria-label="Mi Cuenta"
 style="left:81%;top:2.8%;width:18%;height:10.5%"></a>
 
 <!-- Menú superior -->
-<a class="zona" href="/" aria-label="Inicio"
+<a class="zona zona-inicio" href="/" aria-label="Inicio"
 style="left:2.5%;top:17.8%;width:16.3%;height:12.8%"></a>
 
-<a class="zona" href="/compra.html" aria-label="Pasajes"
+<a class="zona zona-pasajes" href="/compra.html" aria-label="Pasajes"
 style="left:20.6%;top:17.8%;width:17.5%;height:12.8%"></a>
 
-<a class="zona" href="/estudiantes.html" aria-label="Pasajes Estudiantes"
+<a class="zona zona-estudiantes" href="/estudiantes.html" aria-label="Pasajes Estudiantes"
 style="left:39.1%;top:17.8%;width:18.9%;height:12.8%"></a>
 
-<a class="zona" href="/clasificados/" aria-label="Clasificados VientoSur"
+<a class="zona zona-clasificados" href="/clasificados/" aria-label="Clasificados VientoSur"
 style="left:59.7%;top:17.8%;width:17.6%;height:12.8%"></a>
 
 <!-- Botón Encomiendas superior: próximamente -->
 
 <!-- Cuatro botones grandes inferiores -->
-<a class="zona" href="/compra.html" aria-label="Comprar pasajes"
+<a class="zona zona-comprar" href="/compra.html" aria-label="Comprar pasajes"
 style="left:0.9%;top:76.8%;width:24.9%;height:21%"></a>
 
-<a class="zona" href="/estudiantes.html" aria-label="Pasajes estudiantes"
+<a class="zona zona-estudiantes-grande" href="/estudiantes.html" aria-label="Pasajes estudiantes"
 style="left:26.2%;top:76.8%;width:23.7%;height:21%"></a>
 
 <!-- Encomiendas: próximamente -->
 
-<a class="zona" href="/clasificados/" aria-label="Clasificados VientoSur"
+<a class="zona zona-clasificados" href="/clasificados/" aria-label="Clasificados VientoSur"
 style="left:73.2%;top:76.8%;width:25.9%;height:21%"></a>
 </section>
 
