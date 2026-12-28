@@ -577,112 +577,319 @@ html, body {
 
 </head>
 
-<body>
-<div class="app">
 
-<header class="cabecera">
-  <img src="/logo.png" class="logo" alt="Buses VientoSur">
-  <p class="saludo">TU VIAJE COMIENZA AQUÍ</p>
+<body>
+<div class="portal">
+
+<header class="portal-header">
+  <a href="/" class="marca">
+    <img src="/logo.png" alt="Buses VientoSur">
+  </a>
+  <a href="/cuenta.html" class="cuenta">♙ Mi Cuenta</a>
 </header>
 
-<main class="contenido">
+<nav class="menu-principal">
+  <a href="/" class="menu-btn inicio">⌂ <span>Inicio</span></a>
+  <a href="/compra.html" class="menu-btn">🚌 <span>Pasajes</span></a>
+  <a href="/estudiantes.html" class="menu-btn">🎓 <span>Pasajes Estudiantes</span></a>
+  <a href="/clasificados/" class="menu-btn">🏷️ <span>Clasificados VientoSur</span></a>
+  <span class="menu-btn desactivado">📦 <span>Encomiendas</span><small>Próximamente</small></span>
+</nav>
 
-<section class="hero-vientosur">
-  <img src="/portada-clasificados-vientosur.png"
-       alt="Bus Buses VientoSur recorriendo el sur de Chile">
-  <div class="hero-texto">
+<main>
+  <section class="banner-principal">
+    <img src="/portada-clasificados-vientosur.png"
+         alt="Buses VientoSur recorriendo el sur de Chile">
+  </section>
+
+  <section class="accesos-principales">
+    <a href="/compra.html" class="acceso pasajes">
+      <span class="acceso-icono">🎫</span>
+      <span><strong>Pasajes</strong><small>Compra online tus pasajes</small></span>
+      <b>›</b>
+    </a>
+
+    <a href="/estudiantes.html" class="acceso estudiantes">
+      <span class="acceso-icono">🎓</span>
+      <span><strong>Pasajes Estudiantes</strong><small>Accede a tu beneficio de estudiante</small></span>
+      <b>›</b>
+    </a>
+
+    <div class="acceso encomiendas">
+      <span class="acceso-icono">📦</span>
+      <span><strong>Encomiendas</strong><small>Próximamente</small></span>
+    </div>
+
+    <a href="/clasificados/" class="acceso clasificados">
+      <span class="acceso-icono">🏷️</span>
+      <span><strong>Clasificados VientoSur</strong><small>Compra, vende y publica</small></span>
+      <b>›</b>
+    </a>
+  </section>
+
+  <section class="bienvenida-portal">
     <span>BIENVENIDO A BORDO</span>
     <h1>Tu viaje comienza aquí</h1>
     <p>Conectamos destinos, personas y oportunidades en el sur de Chile.</p>
+  </section>
+
+  <div class="mensaje-portal">
+    🚌 Que tengas un viaje lleno de buenos momentos.
   </div>
-</section>
 
-<section class="seccion">
-  <h2>¿Qué deseas hacer?</h2>
-
-  <div class="opciones">
-
-    <a href="/compra.html" class="opcion">
-      <span class="icono">🎫</span>
-      <strong>Comprar pasaje</strong>
-      <small>Reserva tu asiento</small>
-    </a>
-
-    <a href="/estudiantes.html" class="opcion opcion-estudiante">
-      <span class="icono">👨‍🎓📚</span>
-      <strong>Pasaje Estudiante</strong>
-      <small>Compra con tu RUT</small>
-    </a>
-
-    <button class="opcion" disabled>
-      <span class="icono">🎟️</span>
-      <strong>Mis pasajes</strong>
-      <small>Próximamente</small>
-    </button>
-
-    <a class="opcion" href="/seguir-mi-bus.html">
-      <span class="icono">🚌🗺️</span>
-      <strong>Seguir mi bus</strong>
-      <small>Consulta tu recorrido</small>
-    </a>
-
-    <a class="opcion opcion-clasificados" href="/clasificados/">
-      <span class="icono">🏷️</span>
-      <strong>Clasificados VientoSur</strong>
-      <small>Compra y publica avisos</small>
-    </a>
-
-    <button class="opcion" disabled>
-      <span class="icono">📦</span>
-      <strong>Encomiendas</strong>
-      <small>Próximamente</small>
-    </button>
-
-  </div>
-</section>
-
-<p class="aviso">Viaja cómodo · Viaja seguro · Viaja VientoSur</p>
+  <section class="servicios">
+    <h2>¿Qué deseas hacer?</h2>
+    <div class="servicios-grid">
+      <a href="/compra.html" class="servicio">
+        🎫 <strong>Comprar pasaje</strong><small>Reserva tu asiento</small>
+      </a>
+      <a href="/estudiantes.html" class="servicio">
+        🎓 <strong>Pasaje Estudiante</strong><small>Compra con tu RUT</small>
+      </a>
+      <span class="servicio proximo">
+        🎟️ <strong>Mis pasajes</strong><small>Próximamente</small>
+      </span>
+      <a href="/seguir-mi-bus.html" class="servicio">
+        🚌 <strong>Seguir mi bus</strong><small>Consulta tu recorrido</small>
+      </a>
+      <a href="/clasificados/" class="servicio servicio-clasificados">
+        🏷️ <strong>Clasificados VientoSur</strong><small>Compra y publica avisos</small>
+      </a>
+      <span class="servicio proximo">
+        📦 <strong>Encomiendas</strong><small>Próximamente</small>
+      </span>
+    </div>
+  </section>
 </main>
 
-<nav class="navegacion">
-  <a href="/" class="nav-item activo">
-    <svg viewBox="0 0 24 24">
-      <path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/>
-    </svg>
-    Inicio
-  </a>
-
-  <a href="/compra.html" class="nav-item">
-    <svg viewBox="0 0 24 24">
-      <path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4z"/>
-    </svg>
-    Pasajes
-  </a>
-
-  <button class="nav-item" disabled>
-    <svg viewBox="0 0 24 24">
-      <path d="M4 5h16v14H4zM8 9h8M8 13h5"/>
-    </svg>
-    Mis viajes
-  </button>
-
-  <a href="/cuenta.html" class="nav-item">
-    <svg viewBox="0 0 24 24">
-      <circle cx="12" cy="8" r="4"/>
-      <path d="M4 21c0-5 16-5 16 0"/>
-    </svg>
-    Mi cuenta
-  </a>
-
-  <a href="/clasificados/" class="nav-item">
-    <svg viewBox="0 0 24 24">
-      <path d="M3 10h18M5 10V6h14v4M5 10v10h14V10M9 20v-6h6v6"/>
-    </svg>
-    Clasificados
-  </a>
-</nav>
+<footer class="portal-footer">
+  <a href="/">Inicio</a>
+  <a href="/compra.html">Pasajes</a>
+  <a href="/cuenta.html">Mi Cuenta</a>
+  <a href="/clasificados/">Clasificados</a>
+</footer>
 
 </div>
+
+<style>
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #eaf2f8;
+  color: #102d58;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+.portal {
+  width: 100%;
+  max-width: 1200px;
+  margin: auto;
+  background: #eaf2f8;
+  min-height: 100vh;
+}
+
+.portal-header {
+  background: #102d58;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  gap: 12px;
+}
+
+.marca img {
+  display: block;
+  width: min(250px, 55vw);
+  height: 65px;
+  object-fit: contain;
+}
+
+.cuenta {
+  color: white;
+  text-decoration: none;
+  border: 2px solid white;
+  border-radius: 30px;
+  padding: 11px 20px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.menu-principal {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  padding: 9px;
+  background: linear-gradient(90deg, #123a79, #075e9d);
+}
+
+.menu-btn {
+  min-height: 65px;
+  border-radius: 14px;
+  background: #102d58;
+  border: 2px solid rgba(255,255,255,.25);
+  color: white;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 22px;
+  padding: 6px 3px;
+}
+
+.menu-btn span { font-size: 13px; }
+.menu-btn.inicio {
+  background: #ffd43b;
+  color: #102d58;
+}
+.menu-btn.desactivado { opacity: .75; }
+.menu-btn small { font-size: 10px; color: #ffe36b; }
+
+.banner-principal {
+  background: #102d58;
+  overflow: hidden;
+}
+
+.banner-principal img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.accesos-principales {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  padding: 10px;
+  background: #dcebf5;
+}
+
+.acceso {
+  min-width: 0;
+  min-height: 105px;
+  border-radius: 16px;
+  padding: 12px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 7px;
+  text-decoration: none;
+  color: white;
+  background: #104b91;
+  box-shadow: 0 4px 12px #102d5822;
+}
+
+.acceso-icono { font-size: 30px; }
+.acceso strong, .acceso small { display: block; }
+.acceso strong { font-size: 15px; }
+.acceso small { font-size: 11px; margin-top: 4px; }
+.acceso b { font-size: 25px; }
+.acceso.estudiantes { background: #087fbd; }
+.acceso.encomiendas { background: #8294a4; }
+.acceso.clasificados {
+  background: linear-gradient(135deg, #ffe15b, #f5ad00);
+  color: #102d58;
+}
+
+.bienvenida-portal {
+  margin: 10px;
+  border-radius: 18px;
+  padding: 22px;
+  background: linear-gradient(110deg, #102d58, #087b9a);
+  color: white;
+}
+
+.bienvenida-portal span {
+  color: #ffe36b;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.bienvenida-portal h1 { margin: 8px 0; }
+.bienvenida-portal p { margin: 0; }
+
+.mensaje-portal {
+  margin: 14px;
+  padding: 13px;
+  border-radius: 12px;
+  text-align: center;
+  background: linear-gradient(90deg, #087c9a, #16a99b);
+  color: white;
+  font-weight: 700;
+}
+
+.servicios { padding: 12px 16px 25px; }
+.servicios h2 { font-size: 20px; }
+
+.servicios-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.servicio {
+  min-height: 115px;
+  padding: 16px 8px;
+  border-radius: 16px;
+  background: #104b91;
+  color: white;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  box-shadow: 0 4px 14px #102d5822;
+}
+
+.servicio strong { font-size: 14px; }
+.servicio small { font-size: 11px; }
+.servicio-clasificados { background: #f5bd23; color: #102d58; }
+.servicio.proximo { background: #dce5ec; color: #607487; }
+
+.portal-footer {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  padding: 17px 8px;
+  background: #102d58;
+}
+
+.portal-footer a {
+  color: white;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media(max-width: 650px) {
+  .portal-header { padding: 7px 10px; }
+  .marca img { height: 52px; }
+  .cuenta { padding: 9px 11px; font-size: 12px; }
+
+  .menu-principal { gap: 4px; padding: 6px 4px; }
+  .menu-btn { min-height: 67px; border-radius: 10px; font-size: 18px; }
+  .menu-btn span { font-size: 10px; }
+
+  .accesos-principales {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acceso { min-height: 90px; }
+  .acceso strong { font-size: 13px; }
+  .acceso small { font-size: 10px; }
+
+  .servicios-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bienvenida-portal { padding: 17px; }
+  .bienvenida-portal h1 { font-size: 23px; }
+}
+</style>
 <script src="/mensajes-vientosur.js"></script>
 </body>
 </html>
