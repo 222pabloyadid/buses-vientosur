@@ -1112,7 +1112,7 @@ app.post("/webhook", async (req, res) => {
 
       // Pago de video para Clasificados VientoSur.
       if (datos.tipo_pago === "clasificados_video") {
-        const monto = 1;
+        const monto = 3990;
 
         if (
           Number(datos.monto) !== monto ||

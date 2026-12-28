@@ -205,7 +205,7 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
 
 
   // ===== VIDEOS PAGADOS DE CLASIFICADOS =====
-  const PRECIO_VIDEO = 1;
+  const PRECIO_VIDEO = 3990;
   const BUCKET_VIDEOS = "clasificados-videos";
 
   router.post("/videos/preferencia", async (req, res) => {

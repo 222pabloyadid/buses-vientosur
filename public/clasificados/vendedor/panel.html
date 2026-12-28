@@ -134,7 +134,7 @@ textarea{min-height:110px;resize:vertical}
 <div id="vistaFotos" class="vista-fotos"></div>
 <p>JPG, PNG o WebP. Máximo 5 MB por fotografía.</p>
 <div class="completo" style="margin-top:14px;padding:14px;border:1px solid #dce4ed;border-radius:12px">
- <strong>¿Quieres agregar un video por $1?</strong>
+ <strong>¿Quieres agregar un video por $3.990?</strong>
  <p>Opcional. Elige tu video y podrás verlo antes de pagar.</p>
  <button type="button" id="elegirVideoFormulario">🎬 Elegir video</button>
  <input id="videoGaleria" type="file" accept="video/*,.mp4,.mov,.m4v" hidden>
@@ -456,10 +456,10 @@ async function mostrarVistaPreviaVideo(registro){
    <video controls playsinline src="${videoTemporalURL}" style="width:100%;max-width:420px"></video>
    <p>${pagado
      ? "Tu pago ya está confirmado. No necesitas pagar nuevamente."
-     : "Video listo. El pago es de $1."}</p>
+     : "Video listo. El pago es de $3.990."}</p>
    <div class="acciones">
     <button type="button" id="accionVideoElegido" class="nuevo">
-     ${pagado ? "Subir video pagado" : "Pagar $1 y publicar video"}
+     ${pagado ? "Subir video pagado" : "Pagar $3.990 y publicar video"}
     </button>
     <button type="button" id="cambiarVideoElegido">Cambiar video</button>
    </div>
@@ -660,7 +660,7 @@ $("formulario").onsubmit=async e=>{
    };
    await guardarVideoTemporal(registro);
    mostrarVistaPreviaVideo(registro);
-   $("mensaje").textContent="Aviso publicado. Revisa tu video y pulsa Pagar $1 si deseas agregarlo.";
+   $("mensaje").textContent="Aviso publicado. Revisa tu video y pulsa Pagar $3.990 si deseas agregarlo.";
    videoElegidoAntesDePublicar=null;
    duracionVideoAntesDePublicar=null;
   }
