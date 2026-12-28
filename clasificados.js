@@ -205,7 +205,7 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
 
 
   // ===== VIDEOS PAGADOS DE CLASIFICADOS =====
-  const PRECIO_VIDEO = 3990;
+  const PRECIO_VIDEO = 1;
   const BUCKET_VIDEOS = "clasificados-videos";
 
   router.post("/videos/preferencia", async (req, res) => {
@@ -398,7 +398,7 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
       if (error) return errorServidor(res,error);
 
       if (!video || video.estado !== "pagado") {
-        return res.status(403).json({ok:false,mensaje:"El pago de $3.990 no está confirmado."});
+        return res.status(403).json({ok:false,mensaje:"El pago de $1 no está confirmado."});
       }
 
       carpeta = await fs.promises.mkdtemp(path.join(os.tmpdir(),"clasificados-"));
