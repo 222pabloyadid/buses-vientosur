@@ -369,19 +369,11 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
     });
   }
 
-  router.post("/videos/procesar", async (req, res, next) => {
+  router.post("/videos/procesar", recibirVideo.single("video"), async (req, res) => {
+    let carpeta;
     try {
       const sesion = await autenticarVendedor(req, res);
       if (!sesion) return;
-      req.sesionVideo = sesion;
-      next();
-    } catch (error) {
-      return errorServidor(res, error);
-    }
-  }, recibirVideo.single("video"), async (req, res) => {
-    let carpeta;
-    try {
-      const sesion = req.sesionVideo;
       if (!supabaseAdmin) {
         return res.status(500).json({ok:false,mensaje:"Almacenamiento no configurado."});
       }
