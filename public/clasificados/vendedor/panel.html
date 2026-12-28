@@ -435,29 +435,51 @@ async function borrarVideoTemporal(id){
  });
 }
 
-function mostrarVistaPreviaVideo(registro){
+async function mostrarVistaPreviaVideo(registro){
  const caja=$("videoPrevisualizacion");
  if(videoTemporalURL) URL.revokeObjectURL(videoTemporalURL);
  videoTemporalURL=URL.createObjectURL(registro.archivo);
+
+ let estadoVideo=null;
+ try{
+  const consulta=await api("/videos/estado/"+encodeURIComponent(registro.publicacionId));
+  estadoVideo=consulta.video?.estado || null;
+ }catch(error){
+  console.error("No se pudo consultar el pago del video:",error);
+ }
+
+ const pagado=estadoVideo==="pagado";
+
  caja.innerHTML=`
   <div class="tarjeta">
    <h3>Revisa tu video</h3>
-   <video controls playsinline src="${videoTemporalURL}"></video>
-   <p>Video listo. El pago es de $1.</p>
+   <video controls playsinline src="${videoTemporalURL}" style="width:100%;max-width:420px"></video>
+   <p>${pagado
+     ? "Tu pago ya está confirmado. No necesitas pagar nuevamente."
+     : "Video listo. El pago es de $1."}</p>
    <div class="acciones">
-    <button type="button" id="pagarVideoElegido" class="nuevo">Pagar $1 y publicar video</button>
+    <button type="button" id="accionVideoElegido" class="nuevo">
+     ${pagado ? "Subir video pagado" : "Pagar $1 y publicar video"}
+    </button>
     <button type="button" id="cambiarVideoElegido">Cambiar video</button>
    </div>
   </div>`;
- $("pagarVideoElegido").onclick=async()=>{
+
+ $("accionVideoElegido").onclick=async()=>{
+  const boton=$("accionVideoElegido");
   try{
-   $("pagarVideoElegido").disabled=true;
-   await pagarVideo(registro.publicacionId);
+   boton.disabled=true;
+   if(pagado){
+    await subirVideoGuardado(registro.publicacionId);
+   }else{
+    await pagarVideo(registro.publicacionId);
+   }
   }catch(error){
    $("mensaje").textContent=error.message;
-   $("pagarVideoElegido").disabled=false;
+   boton.disabled=false;
   }
  };
+
  $("cambiarVideoElegido").onclick=()=>{
   publicacionVideoSeleccionada=registro.publicacionId;
   $("videoGaleria").click();
