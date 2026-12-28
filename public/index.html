@@ -211,7 +211,7 @@ a.opcion:active {
 .navegacion {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border-top: 1px solid #e7edf3;
   background: white;
   padding: 10px 5px max(10px, env(safe-area-inset-bottom));
@@ -510,6 +510,13 @@ html, body {
       <path d="M4 21c0-5 16-5 16 0"/>
     </svg>
     Mi cuenta
+  </a>
+
+  <a href="/clasificados/" class="nav-item">
+    <svg viewBox="0 0 24 24">
+      <path d="M3 10h18M5 10V6h14v4M5 10v10h14V10M9 20v-6h6v6"/>
+    </svg>
+    Clasificados
   </a>
 </nav>
 
