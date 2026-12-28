@@ -351,6 +351,19 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
   });
 
 
+  function ejecutarVideo(programa, argumentos) {
+    return new Promise((resolve, reject) => {
+      const proceso = spawn(programa, argumentos);
+      let error = "";
+      proceso.stderr.on("data", dato => error += dato.toString());
+      proceso.on("error", reject);
+      proceso.on("close", codigo => {
+        if (codigo === 0) resolve();
+        else reject(new Error(error.slice(-1200) || "Error convirtiendo video."));
+      });
+    });
+  }
+
   router.post("/videos/procesar", express.raw({type:"application/octet-stream",limit:"100mb"}), async (req, res) => {
     let carpeta;
     try {
