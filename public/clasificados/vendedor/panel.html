@@ -559,14 +559,19 @@ async function subirVideoGuardado(publicacionId){
  }
 
  $("mensaje").textContent="Enviando video a Render para convertirlo...";
- const datos=new FormData();
- datos.append("publicacion_id",publicacionId);
- datos.append("video",registro.archivo,registro.nombre || "video.mov");
+ const parametros=new URLSearchParams({
+  publicacion_id:publicacionId,
+  nombre:registro.nombre || "video.mp4",
+  tipo:registro.archivo.type || "application/octet-stream"
+ });
 
- const respuesta=await fetch("/api/clasificados/videos/procesar",{
+ const respuesta=await fetch("/api/clasificados/videos/procesar?"+parametros.toString(),{
   method:"POST",
-  headers:{"Authorization":"Bearer "+token},
-  body:datos
+  headers:{
+   "Authorization":"Bearer "+token,
+   "Content-Type":"application/octet-stream"
+  },
+  body:registro.archivo
  });
  const resultado=await respuesta.json();
  if(!respuesta.ok || !resultado.ok) throw Error(resultado.mensaje || "No se pudo procesar el video.");

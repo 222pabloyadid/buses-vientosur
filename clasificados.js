@@ -351,25 +351,7 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
   });
 
 
-  const recibirVideo = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 100 * 1024 * 1024 }
-  });
-
-  function ejecutarVideo(programa, argumentos) {
-    return new Promise((resolve, reject) => {
-      const proceso = spawn(programa, argumentos);
-      let error = "";
-      proceso.stderr.on("data", dato => error += dato.toString());
-      proceso.on("error", reject);
-      proceso.on("close", codigo => {
-        if (codigo === 0) resolve();
-        else reject(new Error(error.slice(-1200) || "Error convirtiendo video."));
-      });
-    });
-  }
-
-  router.post("/videos/procesar", recibirVideo.single("video"), async (req, res) => {
+  router.post("/videos/procesar", express.raw({type:"application/octet-stream",limit:"100mb"}), async (req, res) => {
     let carpeta;
     try {
       const sesion = await autenticarVendedor(req, res);
@@ -378,19 +360,25 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
         return res.status(500).json({ok:false,mensaje:"Almacenamiento no configurado."});
       }
 
-      if (!req.file) {
-        return res.status(400).json({ok:false,mensaje:"Selecciona un video."});
+      const archivo = req.body;
+      if (!Buffer.isBuffer(archivo) || !archivo.length) {
+        return res.status(400).json({ok:false,mensaje:"No llegó el archivo de video."});
       }
 
-      const extension = path.extname(req.file.originalname || "").toLowerCase();
-      const mime = String(req.file.mimetype || "").toLowerCase();
+      const nombre = String(req.query.nombre || "video.mp4");
+      const extension = path.extname(nombre).toLowerCase();
+      const mime = String(req.query.tipo || "").toLowerCase();
+
+      if (archivo.length > 100 * 1024 * 1024) {
+        return res.status(400).json({ok:false,mensaje:"El video supera los 100 MB."});
+      }
 
       if (![".mp4",".mov",".m4v"].includes(extension) &&
           !["video/mp4","video/quicktime","video/x-m4v"].includes(mime)) {
         return res.status(400).json({ok:false,mensaje:"Formato no compatible. Usa MOV o MP4."});
       }
 
-      const publicacionId = String(req.body.publicacion_id || "").trim();
+      const publicacionId = String(req.query.publicacion_id || "").trim();
 
       const {data:video,error} = await supabaseAdmin
         .from("clasificados_videos")
@@ -409,7 +397,7 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
       const entrada = path.join(carpeta,"original");
       const salida = path.join(carpeta,"video.mp4");
 
-      await fs.promises.writeFile(entrada,req.file.buffer);
+      await fs.promises.writeFile(entrada,archivo);
 
       let duracionTexto = "";
       await new Promise((resolve,reject) => {
