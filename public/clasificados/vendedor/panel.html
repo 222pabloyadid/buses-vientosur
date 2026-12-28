@@ -137,8 +137,8 @@ textarea{min-height:110px;resize:vertical}
  <strong>¿Quieres agregar un video por $3.990?</strong>
  <p>Opcional. Elige tu video y podrás verlo antes de pagar.</p>
  <button type="button" id="elegirVideoFormulario">🎬 Elegir video</button>
- <input id="videoGaleria" type="file" accept="video/mp4,.mp4" hidden>
- <input id="videoCamara" type="file" accept="video/mp4,.mp4" capture="environment" hidden>
+ <input id="videoGaleria" type="file" accept="video/*,.mp4,.mov,.m4v" hidden>
+ <input id="videoCamara" type="file" accept="video/*,.mp4,.mov,.m4v" capture="environment" hidden>
  <div id="videoPrevisualizacion"></div>
 </div>
 </div>
@@ -475,94 +475,82 @@ async function pagarVideo(publicacionId){
 
 async function prepararVideoSeleccionado(archivo){
  if(!archivo) return;
- if(archivo.type!=="video/mp4" && !archivo.name.toLowerCase().endsWith(".mp4"))
-  throw Error("El video debe estar en formato MP4.");
- if(archivo.size>5*1024*1024)
-  throw Error("El video no puede superar los 5 MB.");
+ const nombre=String(archivo.name||"").toLowerCase();
+ if(!/\.(mp4|mov|m4v)$/.test(nombre) &&
+    !["video/mp4","video/quicktime","video/x-m4v"].includes(archivo.type))
+  throw Error("Selecciona un video MOV o MP4.");
+ if(archivo.size>100*1024*1024)
+  throw Error("El video original no puede superar los 100 MB.");
 
- const url=URL.createObjectURL(archivo);
- let duracion;
- try{
-  duracion=await new Promise((resolve,reject)=>{
-   const video=document.createElement("video");
-   video.preload="metadata";
-   video.onloadedmetadata=()=>resolve(video.duration);
-   video.onerror=()=>reject(Error("No se pudo leer el video."));
-   video.src=url;
-  });
- }finally{
-  URL.revokeObjectURL(url);
- }
+ const caja=$("videoPrevisualizacion");
+ if(videoTemporalURL) URL.revokeObjectURL(videoTemporalURL);
+ videoTemporalURL=URL.createObjectURL(archivo);
+
+ caja.innerHTML='<h3>Vista previa del video</h3><video controls playsinline preload="metadata" style="width:100%;max-width:420px;max-height:280px;border-radius:12px"></video><p>Máximo 15 segundos y 5 MB después de convertirlo.</p><button type="button" id="quitarVideoAntes">Quitar video</button>';
+ caja.querySelector("video").src=videoTemporalURL;
+ $("mensaje").textContent="Video seleccionado. Comprobando duración...";
+
+ const duracion=await new Promise((resolve,reject)=>{
+  const video=document.createElement("video");
+  video.preload="metadata";
+  video.onloadedmetadata=()=>resolve(video.duration);
+  video.onerror=()=>reject(Error("No se pudo leer el video."));
+  video.src=videoTemporalURL;
+ });
 
  if(!Number.isFinite(duracion)||duracion<=0||duracion>15)
-  throw Error("El video debe durar como máximo 15 segundos.");
+  throw Error("El video debe durar máximo 15 segundos.");
 
  if(!publicacionVideoSeleccionada){
   videoElegidoAntesDePublicar=archivo;
   duracionVideoAntesDePublicar=duracion;
-  const caja=$("videoPrevisualizacion");
-  if(videoTemporalURL) URL.revokeObjectURL(videoTemporalURL);
-  videoTemporalURL=URL.createObjectURL(archivo);
-  caja.innerHTML='<video controls playsinline style="width:100%;max-width:420px;max-height:280px;border-radius:12px"></video><p>Video seleccionado. Podrás pagar $3.990 después de guardar el aviso.</p><button type="button" id="quitarVideoAntes">Quitar video</button>';
-  caja.querySelector("video").src=videoTemporalURL;
+  $("mensaje").textContent="Vista previa lista. Guarda el aviso para continuar.";
   $("quitarVideoAntes").onclick=()=>{
    videoElegidoAntesDePublicar=null;
    duracionVideoAntesDePublicar=null;
    caja.innerHTML="";
    if(videoTemporalURL){URL.revokeObjectURL(videoTemporalURL);videoTemporalURL=null;}
   };
-  $("mensaje").textContent="Video seleccionado. Revisa la vista previa.";
   return;
  }
+
  const registro={
   publicacionId:publicacionVideoSeleccionada,
-  archivo:archivo,
+  archivo,
   nombre:archivo.name,
-  duracion:duracion,
+  duracion,
   guardado:Date.now()
  };
  await guardarVideoTemporal(registro);
  mostrarVistaPreviaVideo(registro);
- $("mensaje").textContent="Revisa el video. Solo se cobrará cuando pulses Pagar.";
+ $("mensaje").textContent="Revisa el video. Solo se cobrará al pulsar Pagar.";
 }
 
 async function subirVideoGuardado(publicacionId){
  const registro=await leerVideoTemporal(publicacionId);
  if(!registro){
-  $("mensaje").textContent="El pago está confirmado, pero no encontramos el video guardado en este dispositivo. Selecciónalo nuevamente.";
+  $("mensaje").textContent="No encontramos el video guardado. Selecciónalo nuevamente.";
   publicacionVideoSeleccionada=publicacionId;
   return;
  }
 
- $("mensaje").textContent="Preparando subida del video...";
- const firma=await api("/videos/firma-subida",{
-  method:"POST",
-  body:JSON.stringify({publicacion_id:publicacionId})
- });
+ $("mensaje").textContent="Enviando video a Render para convertirlo...";
+ const datos=new FormData();
+ datos.append("publicacion_id",publicacionId);
+ datos.append("video",registro.archivo,registro.nombre || "video.mov");
 
- if(!clienteSupabaseFotos) await conectarSupabaseFotos();
- const {error}=await clienteSupabaseFotos.storage
-  .from("clasificados-videos")
-  .uploadToSignedUrl(firma.path,firma.token,registro.archivo,{
-   contentType:"video/mp4",
-   upsert:false
-  });
- if(error) throw error;
-
- $("mensaje").textContent="Confirmando video...";
- await api("/videos/confirmar",{
+ const respuesta=await fetch("/api/clasificados/videos/procesar",{
   method:"POST",
-  body:JSON.stringify({
-   publicacion_id:publicacionId,
-   path:firma.path,
-   duracion_segundos:registro.duracion
-  })
+  headers:{"Authorization":"Bearer "+token},
+  body:datos
  });
+ const resultado=await respuesta.json();
+ if(!respuesta.ok || !resultado.ok) throw Error(resultado.mensaje || "No se pudo procesar el video.");
 
  await borrarVideoTemporal(publicacionId);
  $("videoPrevisualizacion").innerHTML="";
  if(videoTemporalURL){URL.revokeObjectURL(videoTemporalURL);videoTemporalURL=null;}
- $("mensaje").textContent="¡Video publicado correctamente!";
+ $("mensaje").textContent="¡Video convertido y publicado correctamente!";
  await cargarPublicaciones();
 }
 

@@ -1,5 +1,12 @@
 const express = require("express");
 const { createClient } = require("@supabase/supabase-js");
+const multer = require("multer");
+const ffmpegPath = require("ffmpeg-static");
+const ffprobePath = require("ffprobe-static").path;
+const { spawn } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 
 module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
   const router = express.Router();
@@ -331,15 +338,56 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
     }
   });
 
-  router.post("/videos/firma-subida", async (req,res) => {
+
+  const recibirVideo = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 100 * 1024 * 1024 }
+  });
+
+  function ejecutarVideo(programa, argumentos) {
+    return new Promise((resolve, reject) => {
+      const proceso = spawn(programa, argumentos);
+      let error = "";
+      proceso.stderr.on("data", dato => error += dato.toString());
+      proceso.on("error", reject);
+      proceso.on("close", codigo => {
+        if (codigo === 0) resolve();
+        else reject(new Error(error.slice(-1200) || "Error convirtiendo video."));
+      });
+    });
+  }
+
+  router.post("/videos/procesar", async (req, res, next) => {
     try {
-      const sesion = await autenticarVendedor(req,res);
+      const sesion = await autenticarVendedor(req, res);
       if (!sesion) return;
+      req.sesionVideo = sesion;
+      next();
+    } catch (error) {
+      return errorServidor(res, error);
+    }
+  }, recibirVideo.single("video"), async (req, res) => {
+    let carpeta;
+    try {
+      const sesion = req.sesionVideo;
       if (!supabaseAdmin) {
-        return res.status(500).json({ok:false,mensaje:"Almacenamiento administrativo no configurado."});
+        return res.status(500).json({ok:false,mensaje:"Almacenamiento no configurado."});
       }
 
-      const publicacionId = String(req.body?.publicacion_id || "");
+      if (!req.file) {
+        return res.status(400).json({ok:false,mensaje:"Selecciona un video."});
+      }
+
+      const extension = path.extname(req.file.originalname || "").toLowerCase();
+      const mime = String(req.file.mimetype || "").toLowerCase();
+
+      if (![".mp4",".mov",".m4v"].includes(extension) &&
+          !["video/mp4","video/quicktime","video/x-m4v"].includes(mime)) {
+        return res.status(400).json({ok:false,mensaje:"Formato no compatible. Usa MOV o MP4."});
+      }
+
+      const publicacionId = String(req.body.publicacion_id || "").trim();
+
       const {data:video,error} = await supabaseAdmin
         .from("clasificados_videos")
         .select("id,estado,vendedor_id,publicacion_id")
@@ -347,74 +395,65 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
         .eq("vendedor_id",sesion.user.id)
         .maybeSingle();
 
-      if(error) return errorServidor(res,error);
-      if(!video || video.estado !== "pagado") {
-        return res.status(403).json({ok:false,mensaje:"El pago del video todavía no está aprobado."});
+      if (error) return errorServidor(res,error);
+
+      if (!video || video.estado !== "pagado") {
+        return res.status(403).json({ok:false,mensaje:"El pago de $3.990 no está confirmado."});
+      }
+
+      carpeta = await fs.promises.mkdtemp(path.join(os.tmpdir(),"clasificados-"));
+      const entrada = path.join(carpeta,"original");
+      const salida = path.join(carpeta,"video.mp4");
+
+      await fs.promises.writeFile(entrada,req.file.buffer);
+
+      let duracionTexto = "";
+      await new Promise((resolve,reject) => {
+        const proceso = spawn(ffprobePath,[
+          "-v","error","-show_entries","format=duration",
+          "-of","default=noprint_wrappers=1:nokey=1",entrada
+        ]);
+        proceso.stdout.on("data",dato => duracionTexto += dato.toString());
+        proceso.on("error",reject);
+        proceso.on("close",codigo => codigo === 0 ? resolve() : reject(new Error("No se pudo leer el video.")));
+      });
+
+      const duracion = Number(duracionTexto.trim());
+
+      if (!Number.isFinite(duracion) || duracion <= 0 || duracion > 15) {
+        return res.status(400).json({ok:false,mensaje:"El video debe durar máximo 15 segundos."});
+      }
+
+      await ejecutarVideo(ffmpegPath,[
+        "-y","-i",entrada,
+        "-vf","scale=1280:1280:force_original_aspect_ratio=decrease",
+        "-c:v","libx264","-preset","veryfast","-crf","28",
+        "-pix_fmt","yuv420p","-c:a","aac","-b:a","64k",
+        "-movflags","+faststart",salida
+      ]);
+
+      const convertido = await fs.promises.readFile(salida);
+
+      if (!convertido.length || convertido.length > 5 * 1024 * 1024) {
+        return res.status(400).json({ok:false,mensaje:"El video convertido supera los 5 MB."});
       }
 
       const ruta = sesion.user.id + "/" + publicacionId + "/" + video.id + ".mp4";
-      const {data,error:firmError} = await supabaseAdmin.storage
+
+      const {error:subidaError} = await supabaseAdmin.storage
         .from(BUCKET_VIDEOS)
-        .createSignedUploadUrl(ruta);
+        .upload(ruta,convertido,{
+          contentType:"video/mp4",
+          upsert:true
+        });
 
-      if(firmError) return errorServidor(res,firmError);
-      return res.json({ok:true,path:ruta,token:data.token});
-    } catch(error) {
-      return errorServidor(res,error);
-    }
-  });
-
-  router.post("/videos/confirmar", async (req,res) => {
-    try {
-      const sesion = await autenticarVendedor(req,res);
-      if (!sesion) return;
-      if (!supabaseAdmin) {
-        return res.status(500).json({ok:false,mensaje:"Almacenamiento administrativo no configurado."});
-      }
-
-      const publicacionId = String(req.body?.publicacion_id || "");
-      const ruta = String(req.body?.path || "");
-      const duracion = Number(req.body?.duracion_segundos);
-      const prefijo = sesion.user.id + "/" + publicacionId + "/";
-
-      if (!ruta.startsWith(prefijo) || !ruta.endsWith(".mp4") ||
-          !Number.isFinite(duracion) || duracion <= 0 || duracion > 15) {
-        return res.status(400).json({ok:false,mensaje:"Archivo o duración no válidos."});
-      }
-
-      const {data:video,error} = await supabaseAdmin
-        .from("clasificados_videos")
-        .select("id,estado")
-        .eq("publicacion_id",publicacionId)
-        .eq("vendedor_id",sesion.user.id)
-        .maybeSingle();
-
-      if(error) return errorServidor(res,error);
-      if(!video || video.estado !== "pagado") {
-        return res.status(403).json({ok:false,mensaje:"No existe un pago aprobado para este video."});
-      }
-
-      const {data:archivos,error:storageError} = await supabaseAdmin.storage
-        .from(BUCKET_VIDEOS)
-        .list(prefijo,{search:video.id + ".mp4"});
-
-      if(storageError) return errorServidor(res,storageError);
-      const objeto = (archivos || []).find(x => x.name === video.id + ".mp4");
-      if(!objeto) {
-        return res.status(400).json({ok:false,mensaje:"No se encontró el video subido."});
-      }
-
-      const tamano = Number(objeto.metadata?.size || 0);
-      if(tamano <= 0 || tamano > 5 * 1024 * 1024) {
-        await supabaseAdmin.storage.from(BUCKET_VIDEOS).remove([ruta]);
-        return res.status(400).json({ok:false,mensaje:"El video debe pesar como máximo 5 MB."});
-      }
+      if (subidaError) return errorServidor(res,subidaError);
 
       const {data:urlData} = supabaseAdmin.storage
         .from(BUCKET_VIDEOS)
         .getPublicUrl(ruta);
 
-      const {error:updateError} = await supabaseAdmin
+      const {data:actualizado,error:updateError} = await supabaseAdmin
         .from("clasificados_videos")
         .update({
           estado:"publicado",
@@ -424,15 +463,25 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
           updated_at:new Date().toISOString()
         })
         .eq("id",video.id)
-        .eq("estado","pagado");
+        .eq("estado","pagado")
+        .select("id");
 
-      if(updateError) return errorServidor(res,updateError);
-      return res.json({ok:true,mensaje:"Video publicado correctamente."});
-    } catch(error) {
-      return errorServidor(res,error);
+      if (updateError || !actualizado || !actualizado.length) {
+        await supabaseAdmin.storage.from(BUCKET_VIDEOS).remove([ruta]);
+        if (updateError) return errorServidor(res,updateError);
+        return res.status(409).json({ok:false,mensaje:"No se pudo confirmar la publicación del video."});
+      }
+
+      return res.json({ok:true,mensaje:"Video convertido y publicado."});
+    } catch (error) {
+      console.error("VIDEO CLASIFICADOS:",error);
+      return res.status(500).json({ok:false,mensaje:"No se pudo procesar el video."});
+    } finally {
+      if (carpeta) await fs.promises.rm(carpeta,{recursive:true,force:true}).catch(()=>{});
     }
   });
-  // ===== FIN VIDEOS =====
+
+
 
 router.post("/planes/preferencia", async (req, res) => {
   try {
