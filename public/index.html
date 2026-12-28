@@ -8,176 +8,97 @@
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#eaf2f8;color:#102d58;font-family:Arial,sans-serif}
-.portal{max-width:1400px;margin:auto;background:white;min-height:100vh}
-
-header{
- background:#102d58;display:flex;align-items:center;
- justify-content:space-between;padding:8px 22px
-}
-.logo{width:220px;height:65px;object-fit:contain}
-.cuenta{
- background:#ffd43b;color:#102d58;padding:12px 22px;
- border-radius:30px;text-decoration:none;font-weight:bold
-}
-
-nav{
- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
- gap:7px;padding:10px;background:#123d78
-}
-nav a,nav .proximo{
- min-height:65px;display:flex;flex-direction:column;
- align-items:center;justify-content:center;gap:4px;
- border-radius:12px;text-decoration:none;background:#0877a8;
- color:white;font-weight:bold;text-align:center;
- padding:7px;font-size:14px
-}
-nav a:first-child{background:#ffd43b;color:#102d58}
-nav .proximo{background:#64798c}
-nav small{font-size:10px;color:#ffe36b}
-
-.banner img{width:100%;height:auto;display:block}
-
-/* ÚNICA FILA DE CUATRO ACCESOS */
-.accesos{
- display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
- gap:8px;padding:10px 14px
-}
-.acceso{
- min-height:125px;padding:14px 10px;border-radius:16px;
- display:flex;align-items:center;justify-content:center;
- gap:10px;text-decoration:none;color:white;
- background:#164aab;border:2px solid #dce7f4;
- box-shadow:0 3px 8px #102d5825
-}
-.acceso .ico{font-size:38px;flex-shrink:0}
-.acceso .contenido{display:flex;flex-direction:column;gap:5px}
-.acceso strong{font-size:19px;line-height:1.15}
-.acceso small{font-size:13px;line-height:1.3}
-.estudiante{background:#0756c5}
-.clasificado{background:#ffd43b;color:#102d58}
-.encomienda{background:#8294a4;color:white}
-
+body{margin:0;background:#eaf2f8;font-family:Arial,sans-serif}
+.portal{max-width:1536px;margin:auto;background:white}
+.portada{position:relative;width:100%;line-height:0}
+.portada img{display:block;width:100%;height:auto}
+.zona{position:absolute;display:block;z-index:2}
+.zona:hover{background:#ffffff12}
 .bienvenida{
  margin:5px 16px 12px;padding:22px;border-radius:16px;
  background:linear-gradient(110deg,#102d58,#087b9a);color:white
 }
-.bienvenida span{
- color:#ffe36b;font-size:12px;font-weight:bold;letter-spacing:1px
-}
+.bienvenida span{color:#ffe36b;font-size:12px;font-weight:bold;letter-spacing:1px}
 .bienvenida h1{margin:8px 0;font-size:clamp(22px,4vw,34px)}
 .bienvenida p{margin:0;line-height:1.5}
-
 .mensajes{
  margin:10px 16px 20px;padding:13px 12px;min-height:48px;
  border-radius:12px;background:linear-gradient(90deg,#087b9a,#35b69b);
  color:white;text-align:center;font-weight:bold;font-size:15px
 }
-
 @media(max-width:650px){
- header{padding:7px 10px}
- .logo{width:155px;height:55px}
- .cuenta{padding:10px;font-size:12px}
- nav{gap:4px;padding:6px 4px}
- nav a,nav .proximo{font-size:10px;min-height:62px;padding:4px 2px}
- .accesos{gap:6px;padding:8px}
- .acceso{min-height:112px;padding:9px 5px;gap:5px}
- .acceso .ico{font-size:27px}
- .acceso strong{font-size:13px}
- .acceso small{font-size:10px}
  .bienvenida{margin:5px 9px 10px;padding:17px}
  .mensajes{margin:9px;font-size:12px}
 }
 </style>
 </head>
-
 <body>
 <div class="portal">
 
-<header>
- <a href="/"><img class="logo" src="/logo.png" alt="Buses VientoSur"></a>
- <a class="cuenta" href="/cuenta.html">♙ Mi Cuenta</a>
-</header>
+<section class="portada">
+<img src="/portada-principal-vientosur.webp"
+     alt="Portal Buses VientoSur">
 
-<nav>
- <a href="/">⌂<span>Inicio</span></a>
- <a href="/compra.html">🎫<span>Pasajes</span></a>
- <a href="/estudiantes.html">🎓<span>Pasajes Estudiantes</span></a>
- <a href="/clasificados/">🏷️<span>Clasificados VientoSur</span></a>
- <span class="proximo">📦<span>Encomiendas</span><small>Próximamente</small></span>
-</nav>
+<!-- Mi Cuenta -->
+<a class="zona" href="/cuenta.html" aria-label="Mi Cuenta"
+style="left:81%;top:2.8%;width:18%;height:10.5%"></a>
 
-<section class="banner">
- <img src="/portada-clasificados-vientosur.png"
-      alt="Buses VientoSur en el sur de Chile">
-</section>
+<!-- Menú superior -->
+<a class="zona" href="/" aria-label="Inicio"
+style="left:2.5%;top:17.8%;width:16.3%;height:12.8%"></a>
 
-<section class="accesos">
+<a class="zona" href="/compra.html" aria-label="Pasajes"
+style="left:20.6%;top:17.8%;width:17.5%;height:12.8%"></a>
 
- <a class="acceso" href="/compra.html">
-  <span class="ico">🎟️</span>
-  <span class="contenido">
-   <strong>Pasajes</strong>
-   <small>Compra online tus pasajes</small>
-  </span>
- </a>
+<a class="zona" href="/estudiantes.html" aria-label="Pasajes Estudiantes"
+style="left:39.1%;top:17.8%;width:18.9%;height:12.8%"></a>
 
- <a class="acceso estudiante" href="/estudiantes.html">
-  <span class="ico">🎓</span>
-  <span class="contenido">
-   <strong>Pasajes Estudiantes</strong>
-   <small>Accede a tu beneficio de estudiante</small>
-  </span>
- </a>
+<a class="zona" href="/clasificados/" aria-label="Clasificados VientoSur"
+style="left:59.7%;top:17.8%;width:17.6%;height:12.8%"></a>
 
- <div class="acceso encomienda">
-  <span class="ico">⬡</span>
-  <span class="contenido">
-   <strong>Encomiendas</strong>
-   <small>Próximamente</small>
-  </span>
- </div>
+<!-- Botón Encomiendas superior: próximamente -->
 
- <a class="acceso clasificado" href="/clasificados/">
-  <span class="ico">🏷️</span>
-  <span class="contenido">
-   <strong>Clasificados VientoSur</strong>
-   <small>Compra, vende y publica</small>
-  </span>
- </a>
+<!-- Cuatro botones grandes inferiores -->
+<a class="zona" href="/compra.html" aria-label="Comprar pasajes"
+style="left:0.9%;top:76.8%;width:24.9%;height:21%"></a>
 
+<a class="zona" href="/estudiantes.html" aria-label="Pasajes estudiantes"
+style="left:26.2%;top:76.8%;width:23.7%;height:21%"></a>
+
+<!-- Encomiendas: próximamente -->
+
+<a class="zona" href="/clasificados/" aria-label="Clasificados VientoSur"
+style="left:73.2%;top:76.8%;width:25.9%;height:21%"></a>
 </section>
 
 <section class="bienvenida">
- <span>BIENVENIDO A BORDO</span>
- <h1>Tu viaje comienza aquí</h1>
- <p>Conectamos destinos, personas y oportunidades en el sur de Chile.</p>
+<span>BIENVENIDO A BORDO</span>
+<h1>Tu viaje comienza aquí</h1>
+<p>Conectamos destinos, personas y oportunidades en el sur de Chile.</p>
 </section>
 
 <section class="mensajes">
- <span id="mensaje">🚌 Que tengas un viaje lleno de buenos momentos.</span>
+<span id="mensaje">🚌 Que tengas un viaje lleno de buenos momentos.</span>
 </section>
 
 </div>
 
 <script>
 const mensajes=[
- "🚌 Que tengas un viaje lleno de buenos momentos.",
- "🌄 VientoSur conecta destinos del sur de Chile.",
- "🎟️ Compra tus pasajes de manera fácil y segura.",
- "🎓 Tenemos beneficios para nuestros estudiantes."
+"🚌 Que tengas un viaje lleno de buenos momentos.",
+"🌄 VientoSur conecta destinos del sur de Chile.",
+"🎟️ Compra tus pasajes de manera fácil y segura.",
+"🎓 Tenemos beneficios para nuestros estudiantes."
 ];
-
-let indice=0;
+let i=0;
 const elemento=document.getElementById("mensaje");
-
 setInterval(()=>{
- elemento.style.opacity="0";
- setTimeout(()=>{
-  indice=(indice+1)%mensajes.length;
-  elemento.textContent=mensajes[indice];
-  elemento.style.opacity="1";
- },350);
+elemento.style.opacity="0";
+setTimeout(()=>{
+i=(i+1)%mensajes.length;
+elemento.textContent=mensajes[i];
+elemento.style.opacity="1";
+},350);
 },3500);
 </script>
 </body>
