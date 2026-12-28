@@ -324,10 +324,22 @@ module.exports = function (app, supabase, mpClient, Preference, supabaseAdmin) {
       const sesion = await autenticarVendedor(req,res);
       if (!sesion) return;
 
-      const {data,error} = await sesion.auth
+      const publicacionId = String(req.params.publicacionId || "").trim();
+
+      const {data:aviso,error:errorAviso} = await supabaseAdmin
+        .from("clasificados_publicaciones")
+        .select("id")
+        .eq("id",publicacionId)
+        .eq("vendedor_id",sesion.user.id)
+        .maybeSingle();
+
+      if (errorAviso) return errorServidor(res,errorAviso);
+      if (!aviso) return res.status(404).json({ok:false,mensaje:"Publicación no encontrada."});
+
+      const {data,error} = await supabaseAdmin
         .from("clasificados_videos")
         .select("id,estado,video_url")
-        .eq("publicacion_id",req.params.publicacionId)
+        .eq("publicacion_id",publicacionId)
         .eq("vendedor_id",sesion.user.id)
         .maybeSingle();
 
